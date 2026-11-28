@@ -1,5 +1,6 @@
-/* «Угадай город»: два бесконечных режима
+/* «Угадай город»: два бесконечных режима и «Город дня»
  *  - map:   по карте — расстояние и направление до загаданного города, 6 попыток
+ *  - day:   «Город дня» — как по карте, но город один на всех и меняется в 00:00 по Москве
  *  - hints: по подсказкам — подсказки открываются по одной, чем меньше подсказок, тем больше очков
  * Все подсказки берутся из данных js/cities.js (набор hflabs/city), ничего не придумывается. */
 (function () {
@@ -14,6 +15,10 @@
   function label(i) { var c = C[i]; return counts[c[0]] > 1 ? c[0] + " (" + c[1] + ")" : c[0]; }
   var POOL = [];
   C.forEach(function (c, i) { if (c[5]) POOL.push(i); });
+  // «Город дня»: порядок городов перемешан один раз фиксированным зерном, дальше — по номеру дня
+  var DAY_ORDER = RZ.shuffle(POOL.slice(), RZ.rng("gorod-day-v1"));
+  function dayTarget(key) { return DAY_ORDER[(RZ.issueNumber(key) - 1 + DAY_ORDER.length * 10) % DAY_ORDER.length]; }
+  function isMapLike(m) { return m === "map" || m === "day"; }
   var MOSCOW = C.findIndex(function (c) { return c[0] === "Москва"; });
 
   /* ---------- География ---------- */
@@ -85,7 +90,7 @@
   }
   function drawMarks() {
     var h = "";
-    if (S.mode === "map") {
+    if (isMapLike(S.mode)) {
       S.guesses.forEach(function (g, n) {
         var d = dist(g, S.target);
         h += mark(g, d === 0 ? "ok" : d < 300 ? "near" : d < 1000 ? "mid" : "far", n + 1);
@@ -108,24 +113,44 @@
     S = { mode: mode, target: t, guesses: [], shown: 1, done: false, won: false, points: 0 };
     save();
   }
+  function newDay() {
+    var key = RZ.moscowKey();
+    S = { mode: "day", key: key, target: dayTarget(key), guesses: [], shown: 1, done: false, won: false, points: 0 };
+    save();
+  }
   function save() { RZ.Store.set("gorod_" + S.mode, S); }
+  function untilMidnight() {
+    // сколько осталось до 00:00 по Москве
+    var now = new Date(), msk = new Date(now.getTime() + (now.getTimezoneOffset() + 180) * 60000);
+    var left = (24 * 3600) - (msk.getHours() * 3600 + msk.getMinutes() * 60 + msk.getSeconds());
+    var h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60);
+    return (h ? h + " ч " : "") + m + " мин";
+  }
   function load(mode) {
     document.querySelectorAll(".tabs button").forEach(function (b) { b.classList.toggle("active", b.dataset.mode === mode); });
     try { history.replaceState(null, "", mode === "map" ? location.pathname : "#" + mode); } catch (e) {}
     S = RZ.Store.get("gorod_" + mode, null);
-    if (!S || S.done || S.mode !== mode || !C[S.target]) newRound(mode);
+    if (mode === "day") { if (!S || S.key !== RZ.moscowKey() || !C[S.target]) newDay(); }
+    else if (!S || S.done || S.mode !== mode || !C[S.target]) newRound(mode);
     $("modeHelp").innerHTML = mode === "map"
       ? "Назовите любой город — покажем, сколько километров до загаданного и в какую сторону. <b>6 попыток</b>, чем быстрее угадаете, тем больше очков."
+      : mode === "day"
+      ? "<b>Город дня · " + RZ.humanDate(S.key) + "</b> — один для всех, новый каждый день в 00:00 по Москве. Угадайте за 6 попыток и сравните результат с друзьями."
       : "Угадайте город по подсказкам. Каждая ошибка или кнопка «Ещё подсказка» открывает следующую. <b>Чем меньше подсказок — тем больше очков.</b>";
     render();
   }
 
-  function maxPoints() { return S.mode === "map" ? MAX_MAP : hintsFor(S.target).length; }
+  function maxPoints() { return isMapLike(S.mode) ? MAX_MAP : hintsFor(S.target).length; }
   function render() {
     var st = TOP.localStats(S.mode);
     $("score").textContent = "Очки: " + st.score;
     $("streak").textContent = "Серия: " + st.streak;
-    var isMap = S.mode === "map";
+    if (S.mode === "day") {
+      var ds = RZ.dailyState("gorod");
+      $("score").textContent = "№" + RZ.issueNumber(S.key);
+      $("streak").textContent = "Дней подряд: " + ds.streak;
+    }
+    var isMap = isMapLike(S.mode);
     $("mapPanel").style.display = "";
     $("hintPanel").style.display = isMap ? "none" : "";
     $("guesses").style.display = isMap ? "" : "none";
@@ -155,9 +180,16 @@
     $("doneBox").style.display = S.done ? "" : "none";
     if (S.done) {
       var t = C[S.target];
-      $("doneBox").innerHTML = (S.won ? "🎉 Верно! Это " : "Загадан был город ") + "<b>" + t[0] + "</b> (" + t[1] + ")" + (S.won ? ", +" + S.points + " очк." : "") +
-        '<button class="btn primary" type="button" id="nextBtn">Следующий город →</button>';
-      $("nextBtn").onclick = function () { newRound(S.mode); render(); $("cityInput").focus(); };
+      if (S.mode === "day") {
+        $("doneBox").innerHTML = (S.won ? "🎉 Город дня угадан за " + S.guesses.length + " из " + MAX_MAP + ": " : "Город дня — ") + "<b>" + t[0] + "</b> (" + t[1] + "). Новый через " + untilMidnight() + "." +
+          '<button class="btn primary" type="button" id="shareDay">Поделиться</button> <button class="btn" type="button" id="nextBtn">Играть без ограничений →</button>';
+        $("shareDay").onclick = function () { RZ.copyText(shareText()); };
+        $("nextBtn").onclick = function () { load("map"); $("cityInput").focus(); };
+      } else {
+        $("doneBox").innerHTML = (S.won ? "🎉 Верно! Это " : "Загадан был город ") + "<b>" + t[0] + "</b> (" + t[1] + ")" + (S.won ? ", +" + S.points + " очк." : "") +
+          '<button class="btn primary" type="button" id="nextBtn">Следующий город →</button>';
+        $("nextBtn").onclick = function () { newRound(S.mode); render(); $("cityInput").focus(); };
+      }
     }
     drawMarks();
   }
@@ -167,7 +199,7 @@
     if (S.guesses.indexOf(i) >= 0) { RZ.toast("Этот город уже был"); return; }
     S.guesses.push(i);
     var right = i === S.target || dist(i, S.target) === 0;
-    if (S.mode === "map") {
+    if (isMapLike(S.mode)) {
       if (right) { S.done = true; S.won = true; S.points = MAX_MAP + 1 - S.guesses.length; }
       else if (S.guesses.length >= MAX_MAP) S.done = true;
       else RZ.toast(label(i) + ": " + km(dist(i, S.target)) + ", загаданный город — на " + DIRS[sector(bearing(i, S.target))]);
@@ -192,22 +224,32 @@
   }
 
   function finish() {
-    var st = TOP.local(S.mode, S.points);
+    if (S.mode === "day") {
+      // в «Городе дня» очки идут в общий счёт режима «по карте», плюс отмечаем день
+      RZ.markDaily("gorod", { won: S.won, tries: S.guesses.length });
+      RZ.goal(S.won ? "gorod_day_win" : "gorod_day_lose");
+    }
+    var st = TOP.local(S.mode === "day" ? "map" : S.mode, S.points);
     RZ.goal(S.won ? "gorod_win" : "gorod_lose");
     var t = C[S.target];
     $("winTitle").textContent = S.won ? "Город угадан! +" + S.points + " " + RZ.plural(S.points, "очко", "очка", "очков") : "Не в этот раз";
-    var squares = S.mode === "map" ? S.guesses.map(function (g) { return square(dist(g, S.target)); }).join("") : "";
+    var squares = isMapLike(S.mode) ? S.guesses.map(function (g) { return square(dist(g, S.target)); }).join("") : "";
     $("winText").innerHTML =
       "<p style='font-size:1.25rem;margin:.2em 0'><b>" + t[0] + "</b></p><p style='margin:.2em 0;color:var(--muted)'>" + t[1] + " · " + t[2] + " федеральный округ" +
       (t[6] ? " · основан в " + t[6] + " г." : "") + "</p>" +
       "<p><a href='https://yandex.ru/maps/?ll=" + t[4] + "," + t[3] + "&z=11' target='_blank' rel='noopener'>Посмотреть на карте</a></p>" +
       (squares ? "<p style='font-size:1.5rem;letter-spacing:2px;margin:.3em 0'>" + squares + "</p>" : "") +
-      "<p>Всего очков: <b>" + st.score + "</b> · серия угаданных: <b>" + st.streak + "</b> (рекорд " + st.best + ")</p>" +
-      TOP.report(S.mode, S.points);
-    $("againBtn").textContent = "Следующий город →";
+      (S.mode === "day"
+        ? "<p>Дней подряд: <b>" + RZ.dailyState("gorod").streak + "</b> · новый город дня через " + untilMidnight() + "</p>"
+        : "<p>Всего очков: <b>" + st.score + "</b> · серия угаданных: <b>" + st.streak + "</b> (рекорд " + st.best + ")</p>" + TOP.report(S.mode, S.points));
+    $("againBtn").textContent = S.mode === "day" ? "Играть без ограничений →" : "Следующий город →";
     setTimeout(function () { RZ.openModal("winModal"); }, 600);
   }
   function shareText() {
+    if (S.mode === "day") {
+      var sq = S.guesses.map(function (g) { return square(dist(g, S.target)); }).join("");
+      return "Город дня №" + RZ.issueNumber(S.key) + " · " + (S.won ? S.guesses.length : "✗") + "/" + MAX_MAP + "\n" + sq + "\n" + location.origin + "/gorod/#day";
+    }
     var t = S.mode === "map"
       ? "Угадал город по карте за " + S.guesses.length + "/" + MAX_MAP + ": " + S.guesses.map(function (g) { var d = dist(g, S.target); return square(d) + (d ? ARROWS[sector(bearing(g, S.target))] : "🎯"); }).join(" ")
       : "Угадал город по " + S.shown + " " + RZ.plural(S.shown, "подсказке", "подсказкам", "подсказкам") + " 🧭";
@@ -257,9 +299,10 @@
   $("moreHint").onclick = moreHint;
   $("giveUp").onclick = giveUp;
   $("shareBtn").onclick = function () { RZ.copyText(shareText()); };
-  $("againBtn").onclick = function () { RZ.closeModal("winModal"); newRound(S.mode); render(); };
+  $("againBtn").onclick = function () { RZ.closeModal("winModal"); if (S.mode === "day") { load("map"); return; } newRound(S.mode); render(); };
 
   drawMap();
-  load(location.hash === "#hints" ? "hints" : "map");
+  load(location.hash === "#hints" ? "hints" : location.hash === "#day" ? "day" : "map");
+  window.addEventListener("hashchange", function () { var m = location.hash === "#hints" ? "hints" : location.hash === "#day" ? "day" : "map"; if (m !== S.mode) load(m); });
   window.__gorod = { state: function () { return S; }, C: C, dist: dist, guess: guess, label: label, pool: POOL, hintsFor: hintsFor };
 })();

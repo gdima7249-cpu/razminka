@@ -154,7 +154,7 @@
   /* ---------- Яндекс Метрика ---------- */
   function initMetrika() {
     var id = String(CFG.metrikaId || "").replace(/\D/g, "");
-    if (!id) return;
+    if (!id || window.ym) return; // счётчик уже вставлен в <head> страницы
     (function (m, e, t, r, i, k, a) {
       m[i] = m[i] || function () { (m[i].a = m[i].a || []).push(arguments); };
       m[i].l = 1 * new Date();

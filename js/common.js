@@ -167,6 +167,76 @@
     if (id && window.ym) try { window.ym(Number(id), "reachGoal", name); } catch (e) {}
   }
 
+
+  /* ---------- Список игр: меню «Игры» и блок «Сыграйте ещё» ----------
+   * Новую игру достаточно добавить сюда — она появится в меню на всех страницах. */
+  var GAMES = [
+    { href: "/gorod/", title: "Угадай город", icon: "📍", color: "g-blue", desc: "По расстоянию и стрелке" },
+    { href: "/gorod/#hints", title: "Город по подсказкам", short: "По подсказкам", icon: "🧭", color: "g-green", desc: "Округ, население, год…", menu: false },
+    { href: "/sudoku/", title: "Судоку", icon: "🔢", color: "g-yellow", desc: "Три уровня сложности" },
+    { href: "/slovo/", title: "Собери слово", icon: "🔤", color: "g-red", desc: "Анаграммы по темам" },
+    { href: "/slova-iz-slova/", title: "Слова из слова", icon: "🧩", color: "g-orange", desc: "Найдите все слова" },
+    { href: "/5-bukv/", title: "5 букв", icon: "🟩", color: "g-teal", desc: "Слово дня за 6 попыток" },
+    { href: "/filvord/", title: "Филворд", icon: "🔠", color: "g-pink", desc: "Слова змейкой в сетке" },
+    { href: "/saper/", title: "Сапёр", icon: "💣", color: "g-violet", desc: "Классика, 3 поля" },
+    { href: "/slova-iz-bukv/", title: "Помощник", icon: "🔍", color: "g-gray", desc: "Слова из букв и по маске", tool: true }
+  ];
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  function currentGame() {
+    var path = location.pathname;
+    for (var i = 0; i < GAMES.length; i++) if (GAMES[i].href.split("#")[0] === path) return i;
+    if (path === "/po-maske/") return GAMES.length - 1; // вторая страница помощника
+    return -1;
+  }
+  function gamesMenu() {
+    var wrap = document.querySelector(".site-header .wrap");
+    if (!wrap || wrap.querySelector(".games-btn")) return;
+    var cur = currentGame();
+    var btn = document.createElement("button");
+    btn.type = "button"; btn.className = "games-btn";
+    btn.setAttribute("aria-expanded", "false"); btn.setAttribute("aria-controls", "gamesMenu");
+    btn.innerHTML = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><rect x="1" y="1" width="6" height="6" rx="1.5"/><rect x="9" y="1" width="6" height="6" rx="1.5"/><rect x="1" y="9" width="6" height="6" rx="1.5"/><rect x="9" y="9" width="6" height="6" rx="1.5"/></svg>Игры';
+    var nav = wrap.querySelector(".nav"), theme = wrap.querySelector(".theme-btn");
+    wrap.insertBefore(btn, theme || null);
+    var items = GAMES.filter(function (g) { return g.menu !== false; });
+    var menu = document.createElement("div");
+    menu.className = "games-menu"; menu.id = "gamesMenu";
+    menu.innerHTML = '<div class="wrap"><div class="pn"><nav class="gl" aria-label="Все игры">' +
+      items.map(function (g) {
+        var on = GAMES.indexOf(g) === cur;
+        return '<a href="' + g.href + '"' + (on ? ' aria-current="page"' : "") + '><span class="e ' + g.color + '">' + g.icon + '</span>' + esc(g.short || g.title) + '</a>';
+      }).join("") + '<a href="/"' + (location.pathname === "/" ? ' aria-current="page"' : "") + '><span class="e g-gray">🏠</span>Главная</a></nav></div></div>';
+    wrap.parentNode.appendChild(menu);
+    var back = document.createElement("div"); back.className = "games-back";
+    document.body.appendChild(back);
+    function set(open) {
+      menu.classList.toggle("open", open); back.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    btn.addEventListener("click", function (e) { e.stopPropagation(); set(!menu.classList.contains("open")); });
+    back.addEventListener("click", function () { set(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
+    menu.addEventListener("click", function (e) { if (e.target.closest("a")) set(false); });
+  }
+  function moreGames() {
+    var cur = currentGame();
+    if (cur < 0) return;
+    var anchor = document.querySelector('.ad-slot[data-ad="bottom"]');
+    if (!anchor) return;
+    // три следующие по списку игры (без текущей и без второго режима того же города)
+    var list = GAMES.filter(function (g, i) { return i !== cur && !g.tool && g.href.split("#")[0] !== GAMES[cur].href.split("#")[0]; });
+    var start = 0;
+    for (var k = 0; k < list.length; k++) if (GAMES.indexOf(list[k]) > cur) { start = k; break; }
+    var pick = [0, 1, 2].map(function (n) { return list[(start + n) % list.length]; });
+    var sec = document.createElement("section");
+    sec.className = "more-games";
+    sec.innerHTML = '<div class="sec-head"><h2>Сыграйте ещё</h2><a href="/">Все игры →</a></div><div class="tiles">' +
+      pick.map(function (g) {
+        return '<a class="tile" href="' + g.href + '"><div class="tile-art ' + g.color + '">' + g.icon + '</div><div class="tile-body"><h3>' + esc(g.title) + '</h3><p>' + esc(g.desc) + '</p></div></a>';
+      }).join("") + '</div>';
+    anchor.parentNode.insertBefore(sec, anchor.nextSibling);
+  }
+
   /* ---------- Плашка про cookies ---------- */
   function cookieNotice() {
     if (Store.get("cookie_ok", false)) return;
@@ -225,10 +295,12 @@
     Store: Store, moscowKey: moscowKey, shiftKey: shiftKey, issueNumber: issueNumber, humanDate: humanDate,
     rng: rng, shuffle: shuffle, markDaily: markDaily, dailyState: dailyState,
     toast: toast, copyText: copyText, fmtTime: fmtTime, plural: plural,
-    openModal: openModal, closeModal: closeModal, goal: goal, renderAd: renderAd
+    openModal: openModal, closeModal: closeModal, goal: goal, renderAd: renderAd, games: GAMES
   };
 
   document.addEventListener("DOMContentLoaded", function () {
+    gamesMenu();
+    moreGames();
     var tb = document.querySelector(".theme-btn");
     if (tb) tb.addEventListener("click", toggleTheme);
     document.querySelectorAll(".modal-back").forEach(function (m) {

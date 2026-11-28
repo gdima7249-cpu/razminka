@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Подбор слова по маске и известным буквам — помощник для сканвордов и 5 букв</title>
+<meta name="description" content="Найдите слово по известным буквам: маска вида к_р_в_, длина слова, буквы, которые есть и которых нет. Помощник для сканвордов, кроссвордов и игры «5 букв».">
+<link rel="canonical" href="https://razminka.fun/po-maske/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Разминка ума">
+<meta property="og:title" content="Подбор слова по маске и известным буквам — помощник для сканвордов и 5 букв">
+<meta property="og:description" content="Найдите слово по известным буквам: маска вида к_р_в_, длина слова, буквы, которые есть и которых нет. Помощник для сканвордов, кроссвордов и игры «5 букв».">
+<meta property="og:url" content="https://razminka.fun/po-maske/">
+<meta property="og:image" content="https://razminka.fun/og.png">
+<meta name="theme-color" content="#3b5bdb">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.json">
+<link rel="preconnect" href="https://yandex.ru">
+<link rel="stylesheet" href="/css/style.css?v=3">
+<script src="/js/config.js?v=2"></script>
+<script src="/js/common.js?v=2"></script>
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Как задать маску?", "acceptedAnswer": {"@type": "Answer", "text": "Пишите известные буквы на своих местах, а неизвестные заменяйте знаком «_» или «?». Например, «к_р_в_» найдёт «корова». Звёздочка «*» заменяет любое количество букв: «*ость» найдёт все слова на «-ость»."}}, {"@type": "Question", "name": "Как помочь себе в игре «5 букв»?", "acceptedAnswer": {"@type": "Answer", "text": "Выберите длину 5. Зелёные буквы впишите в маску на их места, жёлтые — в поле «Есть в слове», серые — в поле «Нет в слове»."}}, {"@type": "Question", "name": "Подойдёт для сканвордов и кроссвордов?", "acceptedAnswer": {"@type": "Answer", "text": "Да, если ответ — существительное. Укажите известные буквы в маске, и помощник покажет подходящие слова, сначала самые употребительные. Глаголов и прилагательных в словаре нет."}}]}</script>
+<!-- Yandex Autoplacement 20530205 -->
+<script src="https://yandex.ru/ads/system/context.js" async></script>
+<script data-page-id="20530205" src="https://yandex.ru/ads/system/ap-loader.js" async></script>
+<!-- Yandex.Metrika counter -->
+<script type="text/javascript">
+    (function(m,e,t,r,i,k,a){
+        m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
+        m[i].l=1*new Date();
+        for (var j = 0; j < document.scripts.length; j++) {if (document.scripts[j].src === r) { return; }}
+        k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)
+    })(window, document,'script','https://mc.yandex.ru/metrika/tag.js?id=114751931', 'ym');
+
+    ym(114751931, 'init', {ssr:true, webvisor:true, clickmap:true, ecommerce:"dataLayer", referrer: document.referrer, url: location.href, accurateTrackBounce:true, trackLinks:true});
+</script>
+<noscript><div><img src="https://mc.yandex.ru/watch/114751931" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
+<!-- /Yandex.Metrika counter -->
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap">
+    <a class="logo" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="8" fill="var(--accent)"/><path d="M9 9h5v5H9zM18 9h5v5h-5zM9 18h5v5H9z" fill="#fff" opacity=".9"/><path d="M18 18h5v5h-5z" fill="#ffd43b"/></svg><span>Разминка ума</span></a>
+    <nav class="nav" aria-label="Игры"><a href="/"><span class="full">Главная</span><span class="short">Главная</span></a><a href="/gorod/"><span class="full">Город</span><span class="short">Город</span></a><a href="/sudoku/"><span class="full">Судоку</span><span class="short">Судоку</span></a><a href="/slovo/"><span class="full">Слова</span><span class="short">Слова</span></a><a href="/slova-iz-slova/"><span class="full">Из слова</span><span class="short">Из слова</span></a><a href="/5-bukv/"><span class="full">5 букв</span><span class="short">5 букв</span></a><a href="/filvord/"><span class="full">Филворд</span><span class="short">Филворд</span></a><a href="/saper/"><span class="full">Сапёр</span><span class="short">Сапёр</span></a><a href="/slova-iz-bukv/"><span class="full">Помощник</span><span class="short">Помощник</span></a></nav>
+    <button class="theme-btn" type="button" aria-label="Сменить тему" title="Светлая / тёмная тема"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+  </div>
+</header>
+<main>
+  <div class="wrap">
+    <div class="ad-slot" data-ad="top"></div>
+    <div class="layout">
+      <div>
+        <div class="game-head"><h1>Подбор слова по маске</h1></div>
+        <form class="h-form" id="hForm" data-mode="mask">
+          <label for="mMask">Маска слова</label>
+          <div class="city-row"><input id="mMask" type="text" autocomplete="off" spellcheck="false" placeholder="например: к_р_в_" maxlength="30"><button class="btn primary" type="submit">Найти</button></div>
+          <div class="h-opts">
+            <label>Длина <select id="mLen"><option value="0">любая</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+          </div>
+          <div class="h-two">
+            <label>Есть в слове<input id="mHas" type="text" autocomplete="off" spellcheck="false" placeholder="буквы на неизвестных местах"></label>
+            <label>Нет в слове<input id="mNot" type="text" autocomplete="off" spellcheck="false" placeholder="исключить буквы"></label>
+          </div>
+        </form>
+        <div class="h-result" id="hResult"></div>
+        <p class="hint-text">Нужно составить слова из набора букв? <a href="/slova-iz-bukv/">Слова из букв</a></p>
+        <div class="ad-slot" data-ad="bottom"></div>
+        <section class="article">
+          <h2>Вопросы и ответы</h2>
+          <h3>Как задать маску?</h3><p>Пишите известные буквы на своих местах, а неизвестные заменяйте знаком «_» или «?». Например, «к_р_в_» найдёт «корова». Звёздочка «*» заменяет любое количество букв: «*ость» найдёт все слова на «-ость».</p><h3>Как помочь себе в игре «5 букв»?</h3><p>Выберите длину 5. Зелёные буквы впишите в маску на их места, жёлтые — в поле «Есть в слове», серые — в поле «Нет в слове».</p><h3>Подойдёт для сканвордов и кроссвордов?</h3><p>Да, если ответ — существительное. Укажите известные буквы в маске, и помощник покажет подходящие слова, сначала самые употребительные. Глаголов и прилагательных в словаре нет.</p>
+          <h2>Потренироваться</h2>
+          <p>Сыграйте в <a href="/5-bukv/">«Угадай слово из 5 букв»</a>: слово дня одно для всех, а в бесконечном режиме можно играть без остановки.</p>
+        </section>
+      </div>
+      <aside class="side"><div class="ad-slot" data-ad="side"></div></aside>
+    </div>
+
+  </div>
+</main>
+<footer class="site-footer">
+  <div class="wrap">
+    <span>© <span id="year">2026</span> Разминка ума — бесплатные головоломки онлайн</span>
+    <span><a href="/about/">О сайте</a> · <a href="/privacy/">Конфиденциальность</a></span>
+  </div>
+</footer>
+<script src="/js/dict.js?v=1" defer></script><script src="/js/helper.js?v=1" defer></script>
+</body>
+</html>

@@ -7,7 +7,7 @@
   var CFG = (window.SITE_CONFIG || {}).leaderboard || {};
   var URL_API = CFG.url || "/api/top.php";
   var ENABLED = CFG.enabled !== false;
-  var MODES = { all: "Все игры", map: "Город по карте", hints: "Город по подсказкам", sudoku: "Судоку", slovo: "Слова", saper: "Сапёр" };
+  var MODES = { all: "Все игры", map: "Город по карте", hints: "Город по подсказкам", sudoku: "Судоку", slovo: "Слова", saper: "Сапёр", iz: "Слова из слова", five: "5 букв", filvord: "Филворд" };
 
   function player() {
     var p = RZ.Store.get("player", null);

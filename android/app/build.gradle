@@ -16,7 +16,7 @@ android {
         minSdk 26
         targetSdk 36
         versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
-        versionName "1.0." + (System.getenv("VERSION_CODE") ?: "1")
+        versionName "1.0"
     }
 
     signingConfigs {
@@ -39,6 +39,12 @@ android {
         release {
             minifyEnabled false
             signingConfig signingConfigs.release
+        }
+        // Неподписанная сборка: её подписывают ключом для магазинов отдельно.
+        unsigned {
+            initWith release
+            signingConfig null
+            matchingFallbacks = ['release']
         }
     }
 

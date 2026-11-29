@@ -56,13 +56,14 @@ jobs:
         env:
           VERSION_CODE: ${{ github.run_number }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
-        run: gradle --no-daemon assembleRelease bundleRelease
+        run: gradle --no-daemon assembleRelease bundleRelease assembleUnsigned
 
       - name: Собрать файлы
         run: |
           mkdir -p out
           cp android/app/build/outputs/apk/release/app-release.apk out/razminka.apk
           cp android/app/build/outputs/bundle/release/app-release.aab out/razminka.aab
+          cp android/app/build/outputs/apk/unsigned/app-unsigned-unsigned.apk out/razminka-unsigned.apk
           ls -la out
 
       - uses: actions/upload-artifact@v4

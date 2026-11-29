@@ -43,7 +43,8 @@ public class MainActivity extends Activity {
             "(function(){if(window.__rzApp)return;window.__rzApp=1;" +
             "try{navigator.share=function(d){d=d||{};" +
             "RZAndroid.share(String(d.text||'')+(d.url?(' '+d.url):''));return Promise.resolve();};}catch(e){}" +
-            "document.documentElement.classList.add('in-app');})();";
+            "document.documentElement.classList.add('in-app');})();" +
+            "document.querySelectorAll('a[href=\"/privacy/\"]').forEach(function(a){a.setAttribute('href','/privacy/app/');});";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

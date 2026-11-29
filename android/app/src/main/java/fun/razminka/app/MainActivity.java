@@ -20,8 +20,10 @@ import android.widget.FrameLayout;
 import android.window.OnBackInvokedDispatcher;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -38,13 +40,20 @@ public class MainActivity extends Activity {
 
     private WebView web;
 
-    // Подменяем веб-«Поделиться» на системное окно Android «Поделиться».
-    private static final String BRIDGE_JS =
-            "(function(){if(window.__rzApp)return;window.__rzApp=1;" +
+    // Скрипт, который приложение добавляет в начало каждой страницы сайта:
+    //  - плашку про cookies/рекламу не показываем (в приложении их нет);
+    //  - кнопка «Поделиться» открывает системное окно Android;
+    //  - ссылка «Конфиденциальность» ведёт на политику приложения.
+    private static final String APP_JS =
+            "<script>(function(){window.RZ_APP=1;" +
+            "try{localStorage.setItem('rz_cookie_ok','true');}catch(e){}" +
             "try{navigator.share=function(d){d=d||{};" +
             "RZAndroid.share(String(d.text||'')+(d.url?(' '+d.url):''));return Promise.resolve();};}catch(e){}" +
-            "document.documentElement.classList.add('in-app');})();" +
-            "document.querySelectorAll('a[href=\"/privacy/\"]').forEach(function(a){a.setAttribute('href','/privacy/app/');});";
+            "document.addEventListener('DOMContentLoaded',function(){" +
+            "document.documentElement.classList.add('in-app');" +
+            "var l=document.querySelectorAll('a[href=\"/privacy/\"]');" +
+            "for(var i=0;i<l.length;i++)l[i].setAttribute('href','/privacy/app/');});" +
+            "})();</script>";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -162,16 +171,6 @@ public class MainActivity extends Activity {
         }
 
         @Override
-        public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
-            view.evaluateJavascript(BRIDGE_JS, null);
-        }
-
-        @Override
-        public void onPageFinished(WebView view, String url) {
-            view.evaluateJavascript(BRIDGE_JS, null);
-        }
-
-        @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
             Uri u = request.getUrl();
             if (isOwnHost(u)) return serveAsset(u.getPath());
@@ -187,15 +186,30 @@ public class MainActivity extends Activity {
         else if (path.lastIndexOf('.') < path.lastIndexOf('/')) path += "/index.html";
         try {
             InputStream in = getAssets().open("www" + path);
+            if (path.endsWith(".html")) in = withAppScript(in);
             return response(mime(path), 200, "OK", in);
         } catch (IOException e) {
             return notFound();
         }
     }
 
+    static InputStream withAppScript(InputStream in) throws IOException {
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        byte[] chunk = new byte[16384];
+        int n;
+        while ((n = in.read(chunk)) > 0) buf.write(chunk, 0, n);
+        in.close();
+        String html = buf.toString("UTF-8");
+        int head = html.indexOf("<head>");
+        html = head >= 0
+                ? html.substring(0, head + 6) + APP_JS + html.substring(head + 6)
+                : APP_JS + html;
+        return new ByteArrayInputStream(html.getBytes(StandardCharsets.UTF_8));
+    }
+
     WebResourceResponse notFound() {
         try {
-            return response("text/html", 404, "Not Found", getAssets().open("www/404.html"));
+            return response("text/html", 404, "Not Found", withAppScript(getAssets().open("www/404.html")));
         } catch (IOException e) {
             return empty(404, "Not Found");
         }

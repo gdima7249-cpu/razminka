@@ -1,0 +1,49 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Ключ подписи. Если в GitHub заданы секреты RELEASE_KEYSTORE_* — подписываем
+// «боевым» ключом для магазинов, иначе тестовым ключом из репозитория.
+def ksFile = System.getenv("RELEASE_KEYSTORE_FILE")
+def useRelease = ksFile != null && !ksFile.isEmpty() && file(ksFile).exists()
+
+android {
+    namespace 'fun.razminka.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'fun.razminka.app'
+        minSdk 26
+        targetSdk 36
+        versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
+        versionName "1.0." + (System.getenv("VERSION_CODE") ?: "1")
+    }
+
+    signingConfigs {
+        release {
+            if (useRelease) {
+                storeFile file(ksFile)
+                storePassword System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("RELEASE_KEY_ALIAS") ?: "razminka"
+                keyPassword System.getenv("RELEASE_KEYSTORE_PASSWORD")
+            } else {
+                storeFile rootProject.file("test-key.jks")
+                storePassword "razminka-test"
+                keyAlias "test"
+                keyPassword "razminka-test"
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

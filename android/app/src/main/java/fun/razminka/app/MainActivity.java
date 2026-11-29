@@ -1,0 +1,230 @@
+package fun.razminka.app;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.graphics.Insets;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.view.WindowInsets;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
+import android.window.OnBackInvokedDispatcher;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Приложение «Разминка ума»: показывает сайт razminka.fun, но все файлы
+ * сайта лежат внутри приложения (папка assets/www), поэтому игры работают
+ * без интернета. Адреса https://razminka.fun/... перехватываются и отдаются
+ * из этой папки; внешние ссылки открываются в обычном браузере.
+ */
+public class MainActivity extends Activity {
+
+    static final String HOST = "razminka.fun";
+    static final String START_URL = "https://" + HOST + "/";
+
+    private WebView web;
+
+    // Подменяем веб-«Поделиться» на системное окно Android «Поделиться».
+    private static final String BRIDGE_JS =
+            "(function(){if(window.__rzApp)return;window.__rzApp=1;" +
+            "try{navigator.share=function(d){d=d||{};" +
+            "RZAndroid.share(String(d.text||'')+(d.url?(' '+d.url):''));return Promise.resolve();};}catch(e){}" +
+            "document.documentElement.classList.add('in-app');})();";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        FrameLayout root = new FrameLayout(this);
+        web = new WebView(this);
+        root.addView(web, new FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+
+        // Android 15+ рисует приложение «под» статус-баром и клавиатурой —
+        // отодвигаем содержимое, чтобы ничего не пряталось.
+        if (Build.VERSION.SDK_INT >= 30) {
+            root.setOnApplyWindowInsetsListener((View v, WindowInsets insets) -> {
+                Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                v.setPadding(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+                return WindowInsets.CONSUMED;
+            });
+        }
+
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setTextZoom(100);
+        s.setSupportMultipleWindows(false);
+
+        web.addJavascriptInterface(new Bridge(), "RZAndroid");
+        web.setWebChromeClient(new WebChromeClient());
+        web.setWebViewClient(new LocalSiteClient());
+
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBackOrClose);
+        }
+
+        if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
+            web.loadUrl(START_URL);
+        }
+    }
+
+    private void goBackOrClose() {
+        if (web.canGoBack()) web.goBack();
+        else finish();
+    }
+
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        goBackOrClose();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        web.saveState(outState);
+    }
+
+    @Override
+    protected void onPause() {
+        web.onPause();
+        super.onPause();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        web.onResume();
+    }
+
+    @Override
+    protected void onDestroy() {
+        web.destroy();
+        super.onDestroy();
+    }
+
+    static boolean isOwnHost(Uri u) {
+        String h = u.getHost();
+        return h != null && (h.equals(HOST) || h.equals("www." + HOST));
+    }
+
+    void openExternal(Uri u) {
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, u));
+        } catch (ActivityNotFoundException ignored) {
+        }
+    }
+
+    final class Bridge {
+        @JavascriptInterface
+        public void share(String text) {
+            runOnUiThread(() -> {
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType("text/plain");
+                send.putExtra(Intent.EXTRA_TEXT, text);
+                try {
+                    startActivity(Intent.createChooser(send, "Поделиться"));
+                } catch (ActivityNotFoundException ignored) {
+                }
+            });
+        }
+    }
+
+    final class LocalSiteClient extends WebViewClient {
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            Uri u = request.getUrl();
+            if (isOwnHost(u)) return false;
+            openExternal(u);
+            return true;
+        }
+
+        @Override
+        public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+            view.evaluateJavascript(BRIDGE_JS, null);
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            view.evaluateJavascript(BRIDGE_JS, null);
+        }
+
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            Uri u = request.getUrl();
+            if (isOwnHost(u)) return serveAsset(u.getPath());
+            // Всё остальное (реклама, счётчики) в приложении не загружаем.
+            return empty(204, "No Content");
+        }
+    }
+
+    WebResourceResponse serveAsset(String path) {
+        if (path == null || path.isEmpty()) path = "/";
+        if (path.contains("..")) return notFound();
+        if (path.endsWith("/")) path += "index.html";
+        else if (path.lastIndexOf('.') < path.lastIndexOf('/')) path += "/index.html";
+        try {
+            InputStream in = getAssets().open("www" + path);
+            return response(mime(path), 200, "OK", in);
+        } catch (IOException e) {
+            return notFound();
+        }
+    }
+
+    WebResourceResponse notFound() {
+        try {
+            return response("text/html", 404, "Not Found", getAssets().open("www/404.html"));
+        } catch (IOException e) {
+            return empty(404, "Not Found");
+        }
+    }
+
+    static WebResourceResponse empty(int code, String reason) {
+        return response("text/plain", code, reason, new ByteArrayInputStream(new byte[0]));
+    }
+
+    static WebResourceResponse response(String mime, int code, String reason, InputStream in) {
+        Map<String, String> headers = new HashMap<>();
+        headers.put("Cache-Control", "no-cache");
+        boolean text = mime.startsWith("text/") || mime.endsWith("javascript")
+                || mime.endsWith("json") || mime.endsWith("xml");
+        return new WebResourceResponse(mime, text ? "utf-8" : null, code, reason, headers, in);
+    }
+
+    static String mime(String path) {
+        String p = path.toLowerCase();
+        if (p.endsWith(".html")) return "text/html";
+        if (p.endsWith(".css")) return "text/css";
+        if (p.endsWith(".js")) return "application/javascript";
+        if (p.endsWith(".json")) return "application/json";
+        if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".jpg") || p.endsWith(".jpeg")) return "image/jpeg";
+        if (p.endsWith(".webp")) return "image/webp";
+        if (p.endsWith(".txt")) return "text/plain";
+        if (p.endsWith(".xml")) return "application/xml";
+        if (p.endsWith(".woff2")) return "font/woff2";
+        return "application/octet-stream";
+    }
+}

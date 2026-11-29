@@ -1,0 +1,95 @@
+# Сборка Android-приложения «Разминка ума».
+# Берёт текущие файлы сайта, кладёт их внутрь приложения и собирает
+# APK (для установки на телефон / RuStore) и AAB (для Google Play).
+name: Android app
+
+on:
+  push:
+    branches: [android-app, main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      - name: Положить сайт внутрь приложения
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          rsync -a \
+            --exclude android --exclude .github --exclude .git \
+            --exclude CNAME --exclude .nojekyll --exclude robots.txt --exclude sitemap.xml \
+            ./ android/app/src/main/assets/www/
+          du -sh android/app/src/main/assets/www
+
+      - name: Ключ подписи для магазинов (если задан)
+        env:
+          KS_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "RELEASE_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Подписываю боевым ключом"
+          else
+            echo "Секрета нет — подписываю тестовым ключом"
+          fi
+
+      - name: Сборка
+        working-directory: android
+        env:
+          VERSION_CODE: ${{ github.run_number }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: gradle --no-daemon assembleRelease bundleRelease
+
+      - name: Собрать файлы
+        run: |
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk out/razminka.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab out/razminka.aab
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: razminka-android-${{ github.run_number }}
+          path: out/
+
+      - name: Выложить в релиз (ссылка для скачивания на телефон)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v${{ github.run_number }}
+          name: Приложение Android, сборка ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body: |
+            Установка на телефон: скачайте razminka.apk и откройте его.
+            razminka.aab — файл для загрузки в Google Play.
+          files: |
+            out/razminka.apk
+            out/razminka.aab
+
+      - name: Сохранить сборку в ветку android-builds
+        run: |
+          cd out
+          git init -q -b android-builds
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          echo "Сборка ${{ github.run_number }} из ${{ github.sha }}" > README.txt
+          git add -A && git commit -qm "Сборка ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" android-builds

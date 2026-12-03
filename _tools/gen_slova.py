@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Генерирует SEO-страницы /slova/... из data/slova.txt.
 Запуск из корня репозитория: python3 _tools/gen_slova.py
-Шаблон (шапка, подвал, счётчики) берётся из po-maske/index.html."""
+Шаблон (шапка, подвал, счётчики) берётся из about/index.html."""
 import json, re, shutil, pathlib, html
 from collections import defaultdict
 
@@ -26,7 +26,7 @@ rank = {w: i for i, w in enumerate(words)}
 bylen = defaultdict(list)
 for w in words: bylen[len(w)].append(w)
 
-tpl = (ROOT / "po-maske/index.html").read_text(encoding="utf-8")
+tpl = (ROOT / "about/index.html").read_text(encoding="utf-8")
 head_end = tpl.index("<main>")
 foot_start = tpl.index("</main>")
 HEAD = tpl[:head_end]
@@ -87,9 +87,8 @@ def len_nav(cur=None):
         f'<a href="/slova/{n}-bukv/"' + (' aria-current="page"' if n == cur else "") + f">{n}</a>" for n in LENGTHS) + "</nav>"
 
 def helper_block(n, first=None):
-    mask = (first or "") + "_" * (n - (1 if first else 0))
-    return (f'<p class="hint-text">Знаете ещё какие-то буквы? Откройте <a href="/po-maske/?m={mask}">подбор слова по маске</a> '
-            f'и укажите известные буквы на своих местах, а также буквы, которых в слове нет.</p>')
+    return ('<p class="hint-text">Проверьте словарный запас в играх: <a href="/5-bukv/">«Угадай слово из 5 букв»</a>, '
+            '<a href="/slova-iz-slova/">«Слова из слова»</a> и <a href="/filvord/">филворд</a>.</p>')
 
 paths = []
 HOME = ("/", "Разминка ума"); HUB = ("/slova/", "Слова по количеству букв")

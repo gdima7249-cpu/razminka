@@ -96,6 +96,7 @@ main { flex: 1; padding: 20px 0 40px; }
 .site-footer { border-top: 1px solid var(--line); padding: 20px 0; color: var(--muted); font-size: .9rem; }
 .site-footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 20px; justify-content: space-between; }
 .site-footer a { color: var(--muted); }
+.site-footer .foot-nav { flex-basis: 100%; line-height: 1.8; }
 
 /* ----- Реклама РСЯ ----- */
 .ad-slot { margin: 16px auto; text-align: center; overflow: hidden; max-width: 100%; }

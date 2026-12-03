@@ -522,3 +522,15 @@ main { flex: 1; padding: 20px 0 40px; }
 @media (max-width: 560px) { .cookie { font-size: .76rem; padding: 6px 6px 6px 12px; } }
 .chip[hidden] { display: none; }
 .site-header .games-menu .wrap { height: auto; display: block; }
+
+/* ----- Списки слов (/slova/) ----- */
+.crumbs { font-size: .85rem; color: var(--muted); margin: 8px 0 4px; }
+.crumbs a { color: var(--muted); }
+.wl-letters { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.wl-letters a { min-width: 34px; text-align: center; padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); text-decoration: none; font-weight: 600; }
+.wl-letters a:hover { border-color: var(--accent); }
+.wl-letters a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.wl-top { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 16px; }
+.wl-top span { background: var(--accent-soft); border-radius: 99px; padding: 3px 12px; }
+.wl { list-style: none; padding: 0; margin: 8px 0 16px; columns: 5 110px; column-gap: 16px; }
+.wl li { padding: 2px 0; break-inside: avoid; }

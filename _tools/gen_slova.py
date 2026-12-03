@@ -1,0 +1,155 @@
+#!/usr/bin/env python3
+"""Генерирует SEO-страницы /slova/... из data/slova.txt.
+Запуск из корня репозитория: python3 _tools/gen_slova.py
+Шаблон (шапка, подвал, счётчики) берётся из po-maske/index.html."""
+import json, re, shutil, pathlib, html
+from collections import defaultdict
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+D = "https://razminka.fun"
+LENGTHS = range(3, 11)          # страницы «слова из N букв»
+LETTER_LENGTHS = range(4, 9)    # страницы «слова из N букв на букву X»
+MIN_WORDS = 15                  # меньше слов — страницу не делаем
+TR = dict(zip("абвгдежзийклмнопрстуфхцчшщэюя",
+  ["a","b","v","g","d","e","zh","z","i","y","k","l","m","n","o","p","r","s","t","u","f","h","ts","ch","sh","sch","eh","yu","ya"]))
+
+def plural(n, a, b, c):
+    n = abs(n) % 100; n1 = n % 10
+    if 10 < n < 20: return c
+    if n1 == 1: return a
+    if 2 <= n1 <= 4: return b
+    return c
+
+words = open(ROOT / "data/slova.txt", encoding="utf-8").read().split()
+words = [w for w in words if re.fullmatch(r"[а-я]+", w)]
+rank = {w: i for i, w in enumerate(words)}
+bylen = defaultdict(list)
+for w in words: bylen[len(w)].append(w)
+
+tpl = (ROOT / "po-maske/index.html").read_text(encoding="utf-8")
+head_end = tpl.index("<main>")
+foot_start = tpl.index("</main>")
+HEAD = tpl[:head_end]
+FOOT = tpl[foot_start:]
+FOOT = re.sub(r'<script src="/js/dict\.js[^<]*</script><script src="/js/helper\.js[^<]*</script>', "", FOOT)
+HEAD = HEAD.replace(' aria-current="page"', "")
+HEAD = re.sub(r'<script type="application/ld\+json">.*?</script>\n', "", HEAD, flags=re.S)
+
+def page(path, title, desc, h1, body, crumbs):
+    h = HEAD
+    url = D + path
+    h = re.sub(r"<title>[^<]*</title>", f"<title>{html.escape(title)}</title>", h)
+    for k in ('name="description"', 'property="og:description"'):
+        h = re.sub(rf'<meta {k} content="[^"]*">', f'<meta {k} content="{html.escape(desc)}">', h)
+    h = re.sub(r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{html.escape(title)}">', h)
+    h = re.sub(r'<link rel="canonical" href="[^"]*">', f'<link rel="canonical" href="{url}">', h)
+    h = re.sub(r'<meta property="og:url" content="[^"]*">', f'<meta property="og:url" content="{url}">', h)
+    items = [{"@type": "ListItem", "position": i + 1, "name": n, "item": D + u} for i, (u, n) in enumerate(crumbs)]
+    ld = '<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": items}, ensure_ascii=False) + "</script>\n"
+    h = h.replace("<!-- Yandex Autoplacement", ld + "<!-- Yandex Autoplacement", 1)
+    bc = " › ".join(f'<a href="{u}">{html.escape(n)}</a>' for u, n in crumbs[:-1]) + f" › <span>{html.escape(crumbs[-1][1])}</span>"
+    main = f"""<main>
+  <div class="wrap">
+    <div class="ad-slot" data-ad="top"></div>
+    <div class="layout">
+      <div>
+        <nav class="crumbs" aria-label="Навигация">{bc}</nav>
+        <div class="game-head"><h1>{html.escape(h1)}</h1></div>
+{body}
+        <div class="ad-slot" data-ad="bottom"></div>
+      </div>
+      <aside class="side"><div class="ad-slot" data-ad="side"></div></aside>
+    </div>
+  </div>
+"""
+    out = ROOT / path.strip("/") / "index.html"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(h + main + FOOT, encoding="utf-8")
+    return path
+
+def chips(ws):
+    return '<div class="wl-top">' + "".join(f"<span>{w}</span>" for w in ws) + "</div>"
+
+def wlist(ws):
+    return '<ul class="wl">' + "".join(f"<li>{w}</li>" for w in ws) + "</ul>"
+
+def letters_nav(n, cur=None):
+    out = []
+    for ch, slug in TR.items():
+        cnt = sum(1 for w in bylen[n] if w[0] == ch)
+        if n in LETTER_LENGTHS and cnt >= MIN_WORDS:
+            cls = ' aria-current="page"' if ch == cur else ""
+            out.append(f'<a href="/slova/{n}-bukv/na-{slug}/"{cls}>{ch.upper()}</a>')
+    return '<nav class="wl-letters" aria-label="Первая буква">' + "".join(out) + "</nav>" if out else ""
+
+def len_nav(cur=None):
+    return '<nav class="wl-letters wl-lens" aria-label="Длина слова">' + "".join(
+        f'<a href="/slova/{n}-bukv/"' + (' aria-current="page"' if n == cur else "") + f">{n}</a>" for n in LENGTHS) + "</nav>"
+
+def helper_block(n, first=None):
+    mask = (first or "") + "_" * (n - (1 if first else 0))
+    return (f'<p class="hint-text">Знаете ещё какие-то буквы? Откройте <a href="/po-maske/?m={mask}">подбор слова по маске</a> '
+            f'и укажите известные буквы на своих местах, а также буквы, которых в слове нет.</p>')
+
+paths = []
+HOME = ("/", "Разминка ума"); HUB = ("/slova/", "Слова по количеству букв")
+
+# --- хаб ---
+rows = "".join(f'<li><a href="/slova/{n}-bukv/">Слова из {n} букв</a> — {len(bylen[n])} {plural(len(bylen[n]),"слово","слова","слов")}</li>' for n in LENGTHS)
+body = f"""        <section class="article prose">
+          <p>Списки русских существительных в начальной форме, сгруппированные по количеству букв и по первой букве. Пригодятся для игры «5 букв», сканвордов, кроссвордов и игр в слова.</p>
+          <ul>{rows}</ul>
+          <p>Хотите проверить себя? Сыграйте в <a href="/5-bukv/">«Угадай слово из 5 букв»</a> или <a href="/slova-iz-slova/">«Слова из слова»</a>.</p>
+        </section>"""
+paths.append(page("/slova/", "Слова по количеству букв — списки существительных от 3 до 10 букв",
+  "Списки русских существительных по количеству букв: слова из 3, 4, 5, 6, 7, 8, 9 и 10 букв, а также по первой букве. Для «5 букв», сканвордов и кроссвордов.",
+  "Слова по количеству букв", body, [HOME, HUB]))
+
+# --- длина ---
+for n in LENGTHS:
+    ws = bylen[n]; total = len(ws)
+    top = ws[:40]
+    show = sorted(ws[:600]) if total > 600 else sorted(ws)
+    more = f" Ниже — {len(show)} самых употребительных в алфавитном порядке." if total > 600 else " Ниже — полный список в алфавитном порядке."
+    lnav = letters_nav(n)
+    body = f"""        {len_nav(n)}
+        <section class="article prose">
+          <p>В нашем словаре {total} {plural(total,"существительное","существительных","существительных")} из {n} букв в начальной форме (именительный падеж, единственное число).{more}</p>
+          {"<h2>Слова из " + str(n) + " букв по первой букве</h2>" + lnav if lnav else ""}
+          <h2>Самые частые слова из {n} букв</h2>
+          {chips(top)}
+          <h2>Список слов из {n} букв</h2>
+          {wlist(show)}
+          {helper_block(n)}
+          {'<p>Потренируйтесь в игре <a href="/5-bukv/">«Угадай слово из 5 букв»</a>: одно слово дня для всех и бесконечный режим.</p>' if n == 5 else '<p>Ещё игры со словами: <a href="/slova-iz-slova/">«Слова из слова»</a>, <a href="/filvord/">филворд</a>, <a href="/5-bukv/">«5 букв»</a>.</p>'}
+        </section>"""
+    paths.append(page(f"/slova/{n}-bukv/", f"Слова из {n} букв — список существительных",
+      f"Существительные из {n} букв: {', '.join(top[:6])} и ещё {total-6}. Самые частые слова, полный список и поиск по первой букве. Для «5 букв», сканвордов и кроссвордов." if n==5 else
+      f"Существительные из {n} букв: {', '.join(top[:6])} и ещё {total-6}. Самые частые слова, список и поиск по первой букве. Для сканвордов, кроссвордов и игр в слова.",
+      f"Слова из {n} букв", body, [HOME, HUB, (f"/slova/{n}-bukv/", f"Слова из {n} букв")]))
+
+# --- длина + первая буква ---
+for n in LETTER_LENGTHS:
+    for ch, slug in TR.items():
+        ws = [w for w in bylen[n] if w[0] == ch]
+        if len(ws) < MIN_WORDS: continue
+        total = len(ws); U = ch.upper()
+        top = ws[:24]
+        body = f"""        {letters_nav(n, ch)}
+        <section class="article prose">
+          <p>{total} {plural(total,"существительное","существительных","существительных")} из {n} букв, которые начинаются на букву «{U}». Сначала — самые употребительные, затем полный список по алфавиту.</p>
+          <h2>Самые частые слова из {n} букв на «{U}»</h2>
+          {chips(top)}
+          <h2>Все слова из {n} букв на букву «{U}»</h2>
+          {wlist(sorted(ws))}
+          {helper_block(n, ch)}
+          <p>Слова другой длины на «{U}»: {" · ".join(f'<a href="/slova/{m}-bukv/na-{slug}/">из {m} букв</a>' for m in LETTER_LENGTHS if m != n and sum(1 for w in bylen[m] if w[0]==ch) >= MIN_WORDS)}. Все <a href="/slova/{n}-bukv/">слова из {n} букв</a>.</p>
+          {'<p>Проверьте себя в игре <a href="/5-bukv/">«Угадай слово из 5 букв»</a>.</p>' if n == 5 else ''}
+        </section>"""
+        paths.append(page(f"/slova/{n}-bukv/na-{slug}/", f"Слова из {n} букв на букву {U} — список существительных",
+          f"{total} {plural(total,'существительное','существительных','существительных')} из {n} букв, начинающихся на «{U}»: {', '.join(top[:5])} и другие. Частые слова и полный список по алфавиту.",
+          f"Слова из {n} букв на букву «{U}»", body,
+          [HOME, HUB, (f"/slova/{n}-bukv/", f"Слова из {n} букв"), (f"/slova/{n}-bukv/na-{slug}/", f"На букву {U}")]))
+
+(ROOT / "_tools/slova-paths.txt").write_text("\n".join(paths) + "\n", encoding="utf-8")
+print(len(paths), "страниц")

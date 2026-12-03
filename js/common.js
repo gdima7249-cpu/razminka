@@ -178,14 +178,12 @@
     { href: "/slova-iz-slova/", title: "Слова из слова", icon: "🧩", color: "g-orange", desc: "Найдите все слова" },
     { href: "/5-bukv/", title: "5 букв", icon: "🟩", color: "g-teal", desc: "Слово дня за 6 попыток" },
     { href: "/filvord/", title: "Филворд", icon: "🔠", color: "g-pink", desc: "Слова змейкой в сетке" },
-    { href: "/saper/", title: "Сапёр", icon: "💣", color: "g-violet", desc: "Классика, 3 поля" },
-    { href: "/slova-iz-bukv/", title: "Помощник", icon: "🔍", color: "g-gray", desc: "Слова из букв и по маске", tool: true }
+    { href: "/saper/", title: "Сапёр", icon: "💣", color: "g-violet", desc: "Классика, 3 поля" }
   ];
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   function currentGame() {
     var path = location.pathname;
     for (var i = 0; i < GAMES.length; i++) if (GAMES[i].href.split("#")[0] === path) return i;
-    if (path === "/po-maske/") return GAMES.length - 1; // вторая страница помощника
     return -1;
   }
   function gamesMenu() {

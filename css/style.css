@@ -534,3 +534,4 @@ main { flex: 1; padding: 20px 0 40px; }
 .wl-top span { background: var(--accent-soft); border-radius: 99px; padding: 3px 12px; }
 .wl { list-style: none; padding: 0; margin: 8px 0 16px; columns: 5 110px; column-gap: 16px; }
 .wl li { padding: 2px 0; break-inside: avoid; }
+.wl-pos-label { margin: 10px 0 0; font-size: .85rem; color: var(--muted); font-weight: 600; }

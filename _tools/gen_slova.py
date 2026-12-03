@@ -82,6 +82,28 @@ def letters_nav(n, cur=None):
             out.append(f'<a href="/slova/{n}-bukv/na-{slug}/"{cls}>{ch.upper()}</a>')
     return '<nav class="wl-letters" aria-label="Первая буква">' + "".join(out) + "</nav>" if out else ""
 
+POS_LENGTHS = (5, 6)           # страницы «слова из N букв, где K-я буква X» (K от 2 до N)
+ORD = {2: "вторая", 3: "третья", 4: "четвёртая", 5: "пятая", 6: "шестая"}
+
+def pos_words(n, k, ch):
+    return [w for w in bylen[n] if w[k - 1] == ch]
+
+def pos_title(n, k, U):
+    return f"Слова из {n} букв, которые заканчиваются на {U}" if k == n else f"Слова из {n} букв, где {ORD[k]} буква {U}"
+
+def pos_nav(n, cur=None):
+    if n not in POS_LENGTHS: return ""
+    rows = []
+    for k in range(2, n + 1):
+        links = []
+        for ch, slug in TR.items():
+            if len(pos_words(n, k, ch)) >= MIN_WORDS:
+                cls = ' aria-current="page"' if cur == (k, ch) else ""
+                links.append(f'<a href="/slova/{n}-bukv/{k}-bukva-{slug}/"{cls}>{ch.upper()}</a>')
+        label = "Последняя буква" if k == n else f"{k}-я буква"
+        rows.append(f'<p class="wl-pos-label">{label}</p><nav class="wl-letters" aria-label="{label}">' + "".join(links) + "</nav>")
+    return "".join(rows)
+
 def len_nav(cur=None):
     return '<nav class="wl-letters wl-lens" aria-label="Длина слова">' + "".join(
         f'<a href="/slova/{n}-bukv/"' + (' aria-current="page"' if n == cur else "") + f">{n}</a>" for n in LENGTHS) + "</nav>"
@@ -115,6 +137,7 @@ for n in LENGTHS:
         <section class="article prose">
           <p>В нашем словаре {total} {plural(total,"существительное","существительных","существительных")} из {n} букв в начальной форме (именительный падеж, единственное число).{more}</p>
           {"<h2>Слова из " + str(n) + " букв по первой букве</h2>" + lnav if lnav else ""}
+          {"<h2>Слова из " + str(n) + " букв по букве на нужном месте</h2>" + pos_nav(n) if n in POS_LENGTHS else ""}
           <h2>Самые частые слова из {n} букв</h2>
           {chips(top)}
           <h2>Список слов из {n} букв</h2>
@@ -149,6 +172,30 @@ for n in LETTER_LENGTHS:
           f"{total} {plural(total,'существительное','существительных','существительных')} из {n} букв, начинающихся на «{U}»: {', '.join(top[:5])} и другие. Частые слова и полный список по алфавиту.",
           f"Слова из {n} букв на букву «{U}»", body,
           [HOME, HUB, (f"/slova/{n}-bukv/", f"Слова из {n} букв"), (f"/slova/{n}-bukv/na-{slug}/", f"На букву {U}")]))
+
+
+# --- длина + буква на позиции ---
+for n in POS_LENGTHS:
+    for k in range(2, n + 1):
+        for ch, slug in TR.items():
+            ws = pos_words(n, k, ch)
+            if len(ws) < MIN_WORDS: continue
+            total = len(ws); U = ch.upper(); t = pos_title(n, k, U)
+            top = ws[:24]
+            what = f"которые заканчиваются на «{U}»" if k == n else f"в которых {ORD[k]} буква — «{U}»"
+            body = f"""        {pos_nav(n, (k, ch))}
+        <section class="article prose">
+          <p>{total} {plural(total,"существительное","существительных","существительных")} из {n} букв, {what}. Сначала — самые употребительные, затем полный список по алфавиту.</p>
+          <h2>Самые частые</h2>
+          {chips(top)}
+          <h2>Все слова из {n} букв, {what}</h2>
+          {wlist(sorted(ws))}
+          <p>Слова из {n} букв <a href="/slova/{n}-bukv/">по первой букве и полный список</a>.</p>
+          {helper_block(n)}
+        </section>"""
+            paths.append(page(f"/slova/{n}-bukv/{k}-bukva-{slug}/", t + " — список",
+              f"{total} {plural(total,'существительное','существительных','существительных')} из {n} букв, {what}: {', '.join(top[:5])} и другие. Подсказка для игры «5 букв», сканвордов и кроссвордов.",
+              t, body, [HOME, HUB, (f"/slova/{n}-bukv/", f"Слова из {n} букв"), (f"/slova/{n}-bukv/{k}-bukva-{slug}/", (f"На {U} в конце" if k == n else f"{k}-я буква {U}"))]))
 
 (ROOT / "_tools/slova-paths.txt").write_text("\n".join(paths) + "\n", encoding="utf-8")
 print(len(paths), "страниц")

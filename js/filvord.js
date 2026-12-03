@@ -70,11 +70,13 @@
       var paths = partition(n, SIZES[n].max);
       if (!paths) continue;
       var taken = {}, words = [], ok = true;
+      var recent = {}; RZ.Store.get("fil_recent", []).forEach(function (w) { recent[w] = 1; });
       for (var p = 0; p < paths.length; p++) {
         var list = WORDS[paths[p].length];
         if (!list) { ok = false; break; }
         var w, k = 0;
-        do { w = list[Math.floor(Math.random() * list.length)]; k++; } while (taken[w] && k < 30);
+        // сначала пробуем слова, которых не было в последних играх, потом — любые ещё не занятые
+        do { w = list[Math.floor(Math.random() * list.length)]; k++; } while ((taken[w] || (recent[w] && k < 40)) && k < 60);
         if (taken[w]) { ok = false; break; }
         taken[w] = 1;
         words.push({ w: w, cells: paths[p] });
@@ -82,6 +84,8 @@
       if (!ok) continue;
       var grid = new Array(n * n);
       words.forEach(function (o) { o.cells.forEach(function (c, i) { grid[c] = o.w[i]; }); });
+      var hist = RZ.Store.get("fil_recent", []).concat(words.map(function (o) { return o.w; }));
+      RZ.Store.set("fil_recent", hist.slice(-600)); // помним последние 600 слов, чтобы они не повторялись
       return { n: n, grid: grid, words: words, found: words.map(function () { return false; }), hints: [] };
     }
     return null;

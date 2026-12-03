@@ -57,8 +57,17 @@
   function save() { RZ.Store.set(mode === "daily" ? "slovo_daily" : "slovo_train", S); }
   function cur() { return S.words[S.idx]; }
   function startWord() { S.picked = []; S.revealed = 0; }
+  // Тренировка: «мешок» слов без повторов — слово снова попадётся только после того, как пройдены все остальные
+  var BY_WORD = {};
+  LIST.forEach(function (x) { BY_WORD[x.w] = x; });
   function nextTrain() {
-    var x = LIST[Math.floor(Math.random() * LIST.length)];
+    var bag = RZ.Store.get("slovo_bag", []).filter(function (w) { return BY_WORD[w]; });
+    if (!bag.length) {
+      var last = S && S.words && S.words[0] ? S.words[0].w : "";
+      bag = RZ.shuffle(LIST.map(function (x) { return x.w; }).filter(function (w) { return w !== last; }));
+    }
+    var x = BY_WORD[bag.pop()];
+    RZ.Store.set("slovo_bag", bag);
     S.words = [{ w: x.w, cat: x.cat, tiles: scramble(x.w) }];
     S.idx = 0; startWord();
   }
@@ -124,7 +133,8 @@
   function check() {
     var wd = cur();
     var guess = wd.w.slice(0, S.revealed) + S.picked.map(function (t) { return wd.tiles[t]; }).join("");
-    if (guess === wd.w) {
+    // слово-анаграмма из той же темы тоже засчитывается (например, «ракета» и «карета»)
+    if (guess === wd.w || (BY_WORD[guess] && BY_WORD[guess].cat === wd.cat)) {
       $("answer").classList.add("solved");
       finishWord("ok", wd.w.length - S.revealed);
     } else {

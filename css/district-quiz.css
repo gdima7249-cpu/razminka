@@ -1,0 +1,30 @@
+.district-quiz {
+  max-width: 42rem;
+  margin: 0 auto 1.5rem;
+  padding: clamp(1rem, 4vw, 1.75rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.district-quiz [hidden] { display: none !important; }
+.district-quiz h2 { margin: 0 0 .45rem; }
+.district-quiz p { margin: 0 0 .85rem; }
+.district-quiz [data-progress] { color: var(--muted); font-size: .9rem; }
+.district-quiz [data-answers] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .55rem;
+  margin: .9rem 0;
+}
+.district-quiz [data-answers] .btn { min-height: 2.75rem; overflow-wrap: anywhere; }
+.district-quiz [aria-disabled="true"] { cursor: default; }
+.district-quiz [data-answer="correct"] { background: var(--ok-soft); border-color: var(--ok); }
+.district-quiz [data-answer="incorrect"] { background: var(--bad-soft); border-color: var(--bad); }
+.district-quiz [data-feedback]:empty { display: none; }
+.district-quiz__actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+
+@media (max-width: 30rem) {
+  .district-quiz [data-answers] { grid-template-columns: 1fr; }
+}

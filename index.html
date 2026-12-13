@@ -21,7 +21,7 @@
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="manifest" href="/manifest.json">
 <link rel="preconnect" href="https://yandex.ru">
-<link rel="stylesheet" href="/css/style.css?v=5">
+<link rel="stylesheet" href="/css/style.css?v=6">
 <script src="/js/config.js?v=2"></script>
 <script src="/js/common.js?v=5"></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "WebSite", "@id": "https://razminka.fun/#site", "name": "Разминка ума", "alternateName": "Разминка", "url": "https://razminka.fun/", "inLanguage": "ru"}, {"@type": "ItemList", "name": "Игры для ума онлайн", "itemListElement": [{"@type": "ListItem", "position": 1, "url": "https://razminka.fun/5-bukv/", "name": "Слово из 5 букв"}, {"@type": "ListItem", "position": 2, "url": "https://razminka.fun/sudoku/", "name": "Судоку"}, {"@type": "ListItem", "position": 3, "url": "https://razminka.fun/filvord/", "name": "Филворд"}, {"@type": "ListItem", "position": 4, "url": "https://razminka.fun/slova-iz-slova/", "name": "Слова из слова"}, {"@type": "ListItem", "position": 5, "url": "https://razminka.fun/gorod/", "name": "Угадай город"}, {"@type": "ListItem", "position": 6, "url": "https://razminka.fun/slovo/", "name": "Собери слово"}, {"@type": "ListItem", "position": 7, "url": "https://razminka.fun/saper/", "name": "Сапёр"}]}]}</script>
@@ -54,19 +54,12 @@
   <div class="wrap">
     <div class="ad-slot" data-ad="top"></div>
 
-    <section class="home-head">
-      <div>
-        <h1>Игры для ума без ограничений</h1>
-        <p>Города, судоку, слова, филворды и сапёр — бесплатно и без регистрации.</p>
-      </div>
-    </section>
-
     <section class="feat" id="dayCard">
       <div class="t">
         <span class="lbl" id="dayLbl">📅 Город дня</span>
-        <h2>Один город для всех</h2>
-        <p id="dayText">Каждый день новый. Угадайте за 6 попыток и сравните результат с друзьями.</p>
-        <div class="btns"><a class="b1" href="/gorod/#day" id="dayBtn">Играть</a><span class="note" id="dayNote"></span></div>
+        <h1>Угадайте город России за 6 попыток</h1>
+        <p id="dayText">Назовите любой город. Игра покажет расстояние и направление до загаданного. Сегодня город один и тот же для всех.</p>
+        <div class="btns"><a class="b1" href="/gorod/#day" id="dayBtn">Играть в Город дня</a><span class="note" id="dayNote"></span></div>
         <div class="week" id="dayWeek" aria-label="Последние 7 дней"></div>
         <div class="more">Ещё задание дня: <a href="/5-bukv/">слово из 5 букв</a></div>
       </div>
@@ -122,9 +115,9 @@ document.addEventListener("DOMContentLoaded", function () {
   var leftTxt = "Новый через " + (Math.floor(left / 3600) ? Math.floor(left / 3600) + " ч " : "") + Math.floor((left % 3600) / 60) + " мин";
   if (ds.doneToday && ds.today) {
     document.getElementById("dayText").textContent = ds.today.won ? "Сегодня угадано за " + ds.today.tries + " из 6. Отправьте результат друзьям!" : "Сегодня не получилось — завтра будет новый город.";
-    document.getElementById("dayBtn").textContent = "Результат";
+    document.getElementById("dayBtn").textContent = "Посмотреть результат";
   } else if (st && st.key === today && st.guesses && st.guesses.length) {
-    document.getElementById("dayBtn").textContent = "Продолжить";
+    document.getElementById("dayBtn").textContent = "Продолжить игру";
   }
   document.getElementById("dayNote").textContent = leftTxt + (ds.streak ? " · 🔥 " + ds.streak + " " + RZ.plural(ds.streak, "день", "дня", "дней") + " подряд" : "");
   var D = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"], w = "";

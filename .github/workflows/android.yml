@@ -5,7 +5,7 @@ name: Android app
 
 on:
   push:
-    branches: [android-app, main]
+    branches: [android-app, main, android-rustore-v1.1]
   workflow_dispatch:
 
 permissions:
@@ -72,6 +72,7 @@ jobs:
           path: out/
 
       - name: Выложить в релиз (ссылка для скачивания на телефон)
+        if: github.ref_name != 'android-rustore-v1.1'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-v${{ github.run_number }}
@@ -86,6 +87,7 @@ jobs:
             out/razminka.aab
 
       - name: Сохранить сборку в ветку android-builds
+        if: github.ref_name != 'android-rustore-v1.1'
         run: |
           cd out
           git init -q -b android-builds

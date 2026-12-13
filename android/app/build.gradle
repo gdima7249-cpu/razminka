@@ -6,6 +6,12 @@ plugins {
 // «боевым» ключом для магазинов, иначе тестовым ключом из репозитория.
 def ksFile = System.getenv("RELEASE_KEYSTORE_FILE")
 def useRelease = ksFile != null && !ksFile.isEmpty() && file(ksFile).exists()
+def bannerId = providers.gradleProperty("razminkaBannerId")
+        .orElse(providers.environmentVariable("RZ_YANDEX_BANNER_ID"))
+        .orElse("").get().trim()
+if (bannerId && !(bannerId ==~ /R-M-[0-9]+-[0-9]+/)) {
+    throw new GradleException("Укажите ID мобильного баннера РСЯ в формате R-M-число-число")
+}
 
 android {
     namespace 'fun.razminka.app'
@@ -15,8 +21,13 @@ android {
         applicationId 'fun.razminka.app'
         minSdk 26
         targetSdk 36
-        versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "1")
-        versionName "1.0"
+        versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "4")
+        versionName "1.1"
+        buildConfigField "String", "YANDEX_BANNER_ID", "\"$bannerId\""
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     signingConfigs {
@@ -36,6 +47,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            applicationIdSuffix '.debug'
+            buildConfigField "String", "YANDEX_BANNER_ID", '"demo-banner-yandex"'
+        }
         release {
             minifyEnabled false
             signingConfig signingConfigs.release
@@ -52,4 +67,8 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    implementation 'com.yandex.android:mobileads:8.8.0'
 }

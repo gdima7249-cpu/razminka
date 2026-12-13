@@ -3,6 +3,7 @@ package fun.razminka.app;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.graphics.Bitmap;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
@@ -17,6 +18,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.window.OnBackInvokedDispatcher;
 
 import java.io.ByteArrayInputStream;
@@ -39,9 +41,10 @@ public class MainActivity extends Activity {
     static final String START_URL = "https://" + HOST + "/";
 
     private WebView web;
+    private HomeBanner homeBanner;
 
     // Скрипт, который приложение добавляет в начало каждой страницы сайта:
-    //  - плашку про cookies/рекламу не показываем (в приложении их нет);
+    //  - плашку веб-сайта не показываем (веб-реклама и счётчики заблокированы);
     //  - кнопка «Поделиться» открывает системное окно Android;
     //  - ссылка «Конфиденциальность» ведёт на политику приложения.
     private static final String APP_JS =
@@ -59,10 +62,16 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        FrameLayout root = new FrameLayout(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
         web = new WebView(this);
-        root.addView(web, new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        root.addView(web, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        FrameLayout bannerSlot = new FrameLayout(this);
+        bannerSlot.setVisibility(View.GONE);
+        root.addView(bannerSlot, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        homeBanner = new HomeBanner(this, bannerSlot, web);
         setContentView(root);
 
         // Android 15+ рисует приложение «под» статус-баром и клавиатурой —
@@ -117,6 +126,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onPause() {
+        homeBanner.setResumed(false);
         web.onPause();
         super.onPause();
     }
@@ -125,10 +135,12 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         web.onResume();
+        homeBanner.setResumed(true);
     }
 
     @Override
     protected void onDestroy() {
+        homeBanner.destroy();
         web.destroy();
         super.onDestroy();
     }
@@ -161,6 +173,20 @@ public class MainActivity extends Activity {
     }
 
     final class LocalSiteClient extends WebViewClient {
+
+        @Override
+        public void onPageStarted(WebView view, String url, Bitmap favicon) {
+            homeBanner.setOnHomePage(false);
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            if (!url.equals(view.getUrl())) return;
+            Uri uri = Uri.parse(url);
+            String path = uri.getPath();
+            homeBanner.setOnHomePage(isOwnHost(uri)
+                    && (path == null || path.isEmpty() || path.equals("/")));
+        }
 
         @Override
         public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {

@@ -13,6 +13,46 @@ MIN_WORDS = 15                  # меньше слов — страницу н�
 TR = dict(zip("абвгдежзийклмнопрстуфхцчшщэюя",
   ["a","b","v","g","d","e","zh","z","i","y","k","l","m","n","o","p","r","s","t","u","f","h","ts","ch","sh","sch","eh","yu","ya"]))
 
+FILTER_PAGES = {
+    "/slova/6-bukv/2-bukva-r/": (2, "Р"),
+    "/slova/6-bukv/3-bukva-r/": (3, "Р"),
+    "/slova/6-bukv/2-bukva-e/": (2, "Е"),
+}
+
+def word_filter(position, letter):
+    cells = []
+    for index in range(1, 7):
+        fixed = f' value="{letter}" readonly' if index == position else ""
+        cells.append(
+            f'              <input data-letter type="text" aria-label="Буква {index}" '
+            f'autocomplete="off" spellcheck="false"{fixed}>'
+        )
+    inputs = "\n".join(cells)
+    return f"""        <section class="word-filter" data-word-filter aria-labelledby="word-filter-title" hidden>
+          <h2 id="word-filter-title">Подбор по буквам</h2>
+          <form autocomplete="off">
+            <fieldset>
+              <legend>Известные буквы по порядку</legend>
+              <div class="word-filter__cells">
+{inputs}
+              </div>
+            </fieldset>
+            <div class="word-filter__required">
+              <label for="word-filter-required">Содержит буквы</label>
+              <input id="word-filter-required" data-required type="text" maxlength="24"
+                     placeholder="Например, с, о" spellcheck="false">
+            </div>
+            <div class="word-filter__actions">
+              <button type="reset">Сбросить</button>
+              <a href="/slova-iz-slova/" data-play>Играть в «Слова из слова»</a>
+            </div>
+          </form>
+          <p data-status role="status" aria-live="polite"></p>
+          <ul data-results aria-label="Подходящие слова" tabindex="-1"></ul>
+          <button type="button" data-show-all hidden>Показать все совпадения</button>
+        </section>
+"""
+
 def plural(n, a, b, c):
     n = abs(n) % 100; n1 = n % 10
     if 10 < n < 20: return c
@@ -37,6 +77,11 @@ HEAD = re.sub(r'<script type="application/ld\+json">.*?</script>\n', "", HEAD, f
 
 def page(path, title, desc, h1, body, crumbs):
     h = HEAD
+    foot = FOOT
+    if path in FILTER_PAGES:
+        body = word_filter(*FILTER_PAGES[path]) + body
+        h = h.replace("</head>", '<link rel="stylesheet" href="/css/word-filter.css?v=1">\n</head>', 1)
+        foot = foot.replace("</body>", '<script defer src="/js/word-filter.js?v=1"></script>\n</body>', 1)
     url = D + path
     h = re.sub(r"<title>[^<]*</title>", f"<title>{html.escape(title)}</title>", h)
     for k in ('name="description"', 'property="og:description"'):
@@ -64,7 +109,7 @@ def page(path, title, desc, h1, body, crumbs):
 """
     out = ROOT / path.strip("/") / "index.html"
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(h + main + FOOT, encoding="utf-8")
+    out.write_text(h + main + foot, encoding="utf-8")
     return path
 
 def chips(ws):

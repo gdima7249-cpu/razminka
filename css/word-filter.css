@@ -1,0 +1,61 @@
+.word-filter {
+  margin: 0 0 1.25rem;
+  padding: clamp(.8rem, 3vw, 1.25rem);
+  border: 1px solid var(--line, #dedbd2);
+  border-radius: var(--radius, 14px);
+  background: var(--surface, #fff);
+  color: var(--text, #1d1d1f);
+}
+
+.word-filter [hidden],
+.word-filter[hidden] { display: none !important; }
+.word-filter h2 { margin: 0 0 .4rem; }
+.word-filter p { margin: .5rem 0; }
+.word-filter fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.word-filter legend,
+.word-filter label { margin-bottom: .35rem; font-weight: 600; }
+.word-filter form { display: grid; gap: .8rem; }
+.word-filter__cells { display: grid; grid-template-columns: repeat(6, minmax(0, 2.75rem)); gap: .35rem; }
+.word-filter input {
+  min-width: 0;
+  min-height: 2.75rem;
+  border: 1px solid var(--line, #dedbd2);
+  border-radius: .45rem;
+  background: var(--bg, #f6f5f1);
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+.word-filter input:focus-visible,
+.word-filter button:focus-visible,
+.word-filter a:focus-visible { outline: 2px solid var(--accent, #3b5bdb); outline-offset: 2px; }
+.word-filter__cells input { width: 100%; padding: .2rem; text-align: center; text-transform: uppercase; }
+.word-filter__cells input[readonly] { background: var(--accent-soft, #e3e8fc); font-weight: 700; }
+.word-filter__required { display: grid; justify-items: start; }
+.word-filter__required input { width: min(100%, 14rem); padding-inline: .65rem; }
+.word-filter__actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.word-filter button {
+  min-height: 2.75rem;
+  padding: .35rem .75rem;
+  border: 1px solid var(--line, #dedbd2);
+  border-radius: .45rem;
+  background: var(--surface-2, #efede6);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.word-filter a { color: var(--accent, #3b5bdb); }
+.word-filter ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  padding: 0;
+  margin: .6rem 0;
+  list-style: none;
+}
+.word-filter ul:empty { display: none; }
+.word-filter li {
+  padding: .2rem .5rem;
+  border-radius: .4rem;
+  background: var(--surface-2, #efede6);
+}

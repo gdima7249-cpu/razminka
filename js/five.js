@@ -36,6 +36,7 @@
       if (!S || S.done) S = newEndless();
     }
     cur = "";
+    if (hintButton && !S.hint) { hintButton.disabled = false; hintButton.textContent = hintButton.dataset.label; }
     save(); render();
   }
   function save() { RZ.Store.set(S.mode === "daily" ? "five_daily" : "five_endless", S); }
@@ -55,7 +56,7 @@
   }
 
   var cur = "";
-  var hintButton, pendingHint, hintRequest = 0;
+  var hintButton;
 
   function hiddenPosition() {
     for (var i = 0; i < LEN; i++) {
@@ -65,42 +66,19 @@
   }
 
   function setupHint() {
-    if (!window.RZ_APP || !window.RZAndroid || !RZAndroid.showHintAd) return;
-    hintButton = document.createElement("button");
-    hintButton.type = "button";
-    hintButton.className = "btn";
-    $("board").insertAdjacentElement("afterend", hintButton);
-    hintButton.onclick = function () {
-      if (pendingHint || S.done || S.hint || hiddenPosition() < 0) return;
-      pendingHint = { id: ++hintRequest, game: S };
-      render();
-      RZAndroid.showHintAd(pendingHint.id);
-    };
-    window.rzHintResult = function (id, result) {
-      if (!pendingHint || pendingHint.id !== id) return;
-      var game = pendingHint.game;
-      pendingHint = null;
-      if (game === S && !S.done && result === "rewarded") {
-        var position = hiddenPosition();
-        if (position >= 0) {
-          S.hint = "Буква №" + (position + 1) + " — " + S.answer[position].toUpperCase();
-          save();
-        }
-      } else if (result === "unavailable") {
-        RZ.toast("Реклама недоступна. Попробуйте позже");
-      } else if (result === "closed") {
-        RZ.toast("Чтобы получить букву, досмотрите рекламу");
-      }
-      render();
-    };
+    hintButton = RZ.reward?.($("board"), "Открыть букву", function () {
+      var position = hiddenPosition();
+      if (position < 0 || S.done || S.hint) return;
+      S.hint = "Буква №" + (position + 1) + " — " + S.answer[position].toUpperCase();
+      save(); render();
+    });
   }
 
   function render() {
     if (hintButton) {
-      $("modeDaily").disabled = $("modeEndless").disabled = !!pendingHint;
       hintButton.hidden = S.done || (!S.hint && hiddenPosition() < 0);
-      hintButton.disabled = !!pendingHint || !!S.hint;
-      hintButton.textContent = S.hint || (pendingHint ? "Загружаем рекламу…" : "Открыть букву за просмотр рекламы");
+      if (S.hint) hintButton.disabled = true;
+      if (S.hint) hintButton.textContent = S.hint;
     }
     var board = $("board"); board.innerHTML = "";
     for (var r = 0; r < ROWS; r++) {
@@ -147,7 +125,7 @@
     row.classList.remove("shake"); void row.offsetWidth; row.classList.add("shake");
   }
   function press(k) {
-    if (S.done || pendingHint) return;
+    if (S.done) return;
     if (k === "enter") return submit();
     if (k === "back") { cur = cur.slice(0, -1); return render(); }
     if (cur.length < LEN && /^[а-я]$/.test(k)) { cur += k; render(); }
@@ -206,8 +184,8 @@
       else if (k === "backspace") press("back");
       else if (/^[а-я]$/.test(k)) press(k);
     });
-    $("modeDaily").onclick = function () { if (pendingHint) return; mode = "daily"; history.replaceState(null, "", "#daily"); load(); };
-    $("modeEndless").onclick = function () { if (pendingHint) return; mode = "endless"; history.replaceState(null, "", "#endless"); load(); };
+    $("modeDaily").onclick = function () { mode = "daily"; history.replaceState(null, "", "#daily"); load(); };
+    $("modeEndless").onclick = function () { mode = "endless"; history.replaceState(null, "", "#endless"); load(); };
     function next() {
       RZ.closeModal("winModal");
       if (mode === "daily") { mode = "endless"; history.replaceState(null, "", "#endless"); }

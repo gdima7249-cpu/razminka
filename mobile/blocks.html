@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Падающие фигуры</title>
+<link rel="stylesheet" href="/css/style.css">
+<script src="/js/common.js"></script>
+<script defer src="/mobile/blocks.js"></script>
+</head>
+<body>
+<header class="site-header"><div class="wrap">
+
+<button class="theme-btn" type="button" aria-label="Сменить тему">◐</button>
+</div></header>
+<main class="wrap app-screen">
+<h1>Падающие фигуры</h1>
+<div class="app-tools"><strong id="score"></strong><button class="btn" id="pause">Начать</button></div>
+<canvas id="blocks" width="300" height="510" aria-label="Поле падающих фигур"></canvas>
+<div class="app-tools" id="controls">
+<button class="btn" data-move="left" aria-label="Влево">←</button>
+<button class="btn" data-move="rotate" aria-label="Повернуть">↻</button>
+<button class="btn" data-move="right" aria-label="Вправо">→</button>
+<button class="btn primary" data-move="drop">Сбросить ↓</button>
+</div>
+<p id="status" role="status">Заполняйте ряды без пробелов. ↻ поворачивает фигуру.</p>
+</main>
+</body>
+</html>

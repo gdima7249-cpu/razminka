@@ -23,7 +23,13 @@
     return out;
   }
 
+  var bonus = RZ.reward?.(el.parentElement, "Открыть безопасную клетку", function () {
+    if (!started || over) return;
+    var safe = mines.findIndex(function (mine, i) { return !mine && !open[i] && !flag[i]; });
+    if (safe >= 0) reveal(safe);
+  });
   function newGame(lv) {
+    if (bonus) bonus.hidden = true;
     level = lv || level || "easy"; L = LEVELS[level];
     var n = L.r * L.c;
     mines = new Array(n).fill(false); open = new Array(n).fill(false); flag = new Array(n).fill(false);
@@ -68,6 +74,7 @@
   }
   function paintAll() { for (var i = 0; i < mines.length; i++) paint(i); }
   function updateInfo() {
+    if (bonus) bonus.hidden = !started || over || !mines.some(function (mine, i) { return !mine && !open[i] && !flag[i]; });
     var f = flag.filter(Boolean).length;
     $("minesLeft").textContent = "💣 " + (L.m - f);
     $("mtimer").textContent = "⏱ " + RZ.fmtTime(time);
@@ -91,6 +98,7 @@
       if (count[k] === 0) neighbors(k).forEach(function (j) { if (!open[j] && !mines[j]) stack.push(j); });
     }
     checkWin();
+    if (bonus) updateInfo();
   }
   function chord(i) {
     if (!count[i]) return;
@@ -104,6 +112,7 @@
   }
   function lose(i) {
     over = true; clearInterval(timerId);
+    if (bonus) bonus.hidden = true;
     open[i] = true; paintAll();
     $("faceBtn").textContent = "😵";
     RZ.toast("Бум! Нажмите на смайлик, чтобы начать заново");

@@ -152,7 +152,22 @@
   }
 
   function maxPoints() { return isMapLike(S.mode) ? MAX_MAP : hintsFor(S.target).length; }
+  var bonus = RZ.reward?.($("guessForm"), "Узнать начало названия", function () {
+    if (S.done) return;
+    S.bonus = C[S.target][0].slice(0, 2).toUpperCase();
+    save(); render();
+  });
   function render() {
+    if (bonus) {
+      bonus.hidden = S.done;
+      if (S.bonus) {
+        bonus.textContent = "Город начинается с «" + S.bonus + "»";
+        bonus.disabled = true;
+      } else if (bonus.disabled && !bonus.textContent.includes("…")) {
+        bonus.disabled = false;
+        bonus.textContent = bonus.dataset.label;
+      }
+    }
     var st = TOP.localStats(S.mode);
     $("score").textContent = "Очки: " + st.score;
     $("streak").textContent = "Серия: " + st.streak;

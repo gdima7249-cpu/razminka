@@ -49,6 +49,8 @@ public class MainActivity extends Activity {
     //  - кнопка «Поделиться» открывает системное окно Android;
     //  - ссылка «Конфиденциальность» ведёт на политику приложения.
     private static final String APP_JS =
+            "<link rel='stylesheet' href='/mobile/app.css'>" +
+            "<script defer src='/mobile/app.js'></script>" +
             "<script>(function(){window.RZ_APP=1;" +
             "try{localStorage.setItem('rz_cookie_ok','true');}catch(e){}" +
             "try{navigator.share=function(d){d=d||{};" +
@@ -166,7 +168,7 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (isDestroyed() || isFinishing() || web.getUrl() == null) return;
                 Uri page = Uri.parse(web.getUrl());
-                if (isOwnHost(page) && "/5-bukv/".equals(page.getPath())) {
+                if (isOwnHost(page) && HintAd.isGame(page.getPath())) {
                     hintAd.load(request);
                 }
             });
@@ -199,6 +201,7 @@ public class MainActivity extends Activity {
             if (!url.equals(view.getUrl())) return;
             Uri uri = Uri.parse(url);
             String path = uri.getPath();
+            if (isOwnHost(uri) && HintAd.isGame(path)) hintAd.prepare();
             homeBanner.setOnHomePage(isOwnHost(uri)
                     && (path == null || path.isEmpty() || path.equals("/")));
         }
@@ -223,6 +226,7 @@ public class MainActivity extends Activity {
     WebResourceResponse serveAsset(String path) {
         if (path == null || path.isEmpty()) path = "/";
         if (path.contains("..")) return notFound();
+        if (path.equals("/")) path = "/mobile/index.html";
         if (path.endsWith("/")) path += "index.html";
         else if (path.lastIndexOf('.') < path.lastIndexOf('/')) path += "/index.html";
         try {

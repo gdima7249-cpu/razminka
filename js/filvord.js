@@ -93,7 +93,19 @@
 
   /* ---------- Отрисовка ---------- */
   var owner = []; // клетка -> индекс найденного слова
+  function remaining() {
+    return S.words.filter(function (w, i) { return !S.found[i]; });
+  }
+  var bonus = RZ.reward?.($("fgrid"), "Показать целое слово", function () {
+    var word = remaining()[0];
+    if (!word) return;
+    sel = word.cells.slice();
+    paintSel();
+    check(true);
+    RZ.toast("Найдено слово «" + word.w + "»");
+  });
   function render() {
+    if (bonus) bonus.hidden = !remaining().length;
     var g = $("fgrid");
     g.style.setProperty("--n", S.n);
     g.innerHTML = "";

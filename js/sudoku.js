@@ -132,7 +132,11 @@
       var b = e.target.closest("button"); if (b) input(+b.dataset.n);
     });
   }
+  var bonus = RZ.reward?.(document.getElementById("board"), "Заполнить 3 клетки", function () {
+    for (var i = 0; i < 3 && !S.done; i++) hint();
+  });
   function render() {
+    if (bonus) bonus.hidden = S.done || S.values.filter(function (v, i) { return v !== S.solution[i]; }).length < 3;
     var sv = selected >= 0 ? S.values[selected] : 0;
     for (var i = 0; i < 81; i++) {
       var c = cells[i], v = S.values[i], given = S.puzzle[i] !== 0;

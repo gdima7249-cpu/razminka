@@ -15,7 +15,12 @@ import com.yandex.mobile.ads.rewarded.RewardedAdEventListener;
 import com.yandex.mobile.ads.rewarded.RewardedAdLoader;
 import com.yandex.mobile.ads.rewarded.RewardedAdLoadListener;
 
-final class HintAd implements RewardedAdLoadListener, RewardedAdEventListener {
+final class HintAd implements RewardedAdEventListener {
+    static boolean isGame(String path) {
+        return java.util.Arrays.asList("/5-bukv/", "/gorod/", "/sudoku/", "/saper/",
+                "/slovo/", "/filvord/", "/slova-iz-slova/", "/viktorina-goroda-rossii/",
+                "/mobile/puzzle.html", "/mobile/blocks.html").contains(path);
+    }
     private final Activity activity;
     private final WebView web;
     private final RewardedAdLoader loader;
@@ -24,6 +29,7 @@ final class HintAd implements RewardedAdLoadListener, RewardedAdEventListener {
     private RewardedAd ad;
     private int request;
     private boolean rewarded;
+    private RewardedAdLoadListener loading;
 
     HintAd(Activity activity, WebView web) {
         this.activity = activity;
@@ -34,18 +40,39 @@ final class HintAd implements RewardedAdLoadListener, RewardedAdEventListener {
     void load(int id) {
         if (request != 0 || id <= 0) return;
         request = id;
-        handler.postDelayed(timeout, 12000);
-        loader.loadAd(new AdRequest.Builder(BuildConfig.HINT_AD_ID).build(), this);
+        if (ad != null) {
+            show();
+            return;
+        }
+        handler.postDelayed(timeout, 6500);
+        prepare();
     }
 
-    @Override public void onAdLoaded(RewardedAd loaded) {
-        if (request == 0) return;
+    void prepare() {
+        if (loading != null || ad != null) return;
+        loading = new RewardedAdLoadListener() {
+            @Override public void onAdLoaded(RewardedAd loaded) {
+                if (loading != this) return;
+                loading = null;
+                ad = loaded;
+                if (request != 0) show();
+            }
+
+            @Override public void onAdFailedToLoad(AdRequestError error) {
+                if (loading != this) return;
+                loading = null;
+                if (request != 0) finish("unavailable");
+            }
+        };
+        loader.loadAd(new AdRequest.Builder(BuildConfig.HINT_AD_ID).build(), loading);
+    }
+
+    private void show() {
         handler.removeCallbacks(timeout);
         if (!activity.hasWindowFocus() || activity.isFinishing()) {
             finish("unavailable");
             return;
         }
-        ad = loaded;
         ad.setAdEventListener(this);
         ad.show(activity);
     }
@@ -56,10 +83,6 @@ final class HintAd implements RewardedAdLoadListener, RewardedAdEventListener {
 
     @Override public void onAdDismissed() {
         finish(rewarded ? "rewarded" : "closed");
-    }
-
-    @Override public void onAdFailedToLoad(AdRequestError error) {
-        finish("unavailable");
     }
 
     @Override public void onAdFailedToShow(AdError error) {
@@ -83,6 +106,7 @@ final class HintAd implements RewardedAdLoadListener, RewardedAdEventListener {
         handler.removeCallbacks(timeout);
         request = 0;
         rewarded = false;
+        loading = null;
         loader.cancelLoading();
         if (ad != null) ad.setAdEventListener(null);
         ad = null;

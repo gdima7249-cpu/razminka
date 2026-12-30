@@ -29,7 +29,11 @@
   }
   function save() { RZ.Store.set("iz_state", S); }
 
+  function missingWord() {
+    return S.all.find(function (word) { return !S.found.includes(word); });
+  }
   function render() {
+    if (bonus) bonus.hidden = S.finished || !missingWord();
     var bw = $("izBase"); bw.innerHTML = "";
     S.base.split("").forEach(function (ch, i) {
       var b = document.createElement("button");
@@ -85,6 +89,7 @@
       window.RZTop.local("iz", S.pts);
       RZ.goal(won ? "iz_win" : "iz_giveup");
       S.finished = true; save();
+      if (bonus) bonus.hidden = true;
     }
     var missed = S.all.filter(function (w) { return S.found.indexOf(w) < 0; });
     $("winTitle").textContent = won ? "Отлично!" : "Вот какие слова были";
@@ -97,7 +102,14 @@
     newRound(); cur = []; flash(" "); render();
   }
 
+  var bonus;
   document.addEventListener("DOMContentLoaded", function () {
+    bonus = RZ.reward?.($("izInput"), "Открыть одно слово", function () {
+      if (S.finished || !missingWord()) return;
+      tryWord(missingWord());
+      render();
+    }, function () { return S && !S.finished && missingWord(); });
+    if (bonus) bonus.hidden = true;
     flash("Загружаю словарь…");
     D.load(function (list, rank) {
       if (!list) { flash("Не удалось загрузить словарь. Обновите страницу.", "bad"); return; }

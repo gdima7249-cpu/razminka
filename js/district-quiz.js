@@ -47,7 +47,14 @@
   let correct;
   let answered;
 
+  const bonus = RZ.reward?.(controls, "Убрать 2 неверных ответа", () => {
+    if (answered) return;
+    const wrong = [...controls.children].filter(b => b.textContent !== round[index].district);
+    wrong.slice(0, 2).forEach(b => { b.hidden = true; });
+    bonus.hidden = true;
+  });
   function showQuestion() {
+    if (bonus) bonus.hidden = false;
     answered = false;
     const item = round[index];
     progress.textContent = `Вопрос ${index + 1} из ${round.length}`;
@@ -63,6 +70,7 @@
       button.addEventListener("click", () => {
         if (answered) return;
         answered = true;
+        if (bonus) bonus.hidden = true;
         const right = option === item.district;
         if (right) correct++;
         for (const choice of controls.children) {

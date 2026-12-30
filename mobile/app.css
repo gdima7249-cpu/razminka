@@ -1,0 +1,66 @@
+.in-app .site-header .wrap { gap: 8px; height: 62px; }
+.in-app .site-header .nav, .in-app .site-header .logo, .in-app .ad-slot,
+.in-app .more-games, .in-app .site-footer, .in-app .app-playing .article { display: none; }
+.in-app .site-header .games-btn { margin-left: auto; }
+.in-app .app-home .games-btn { display: none; }
+.in-app .app-home .theme-btn { margin-left: auto; }
+.in-app .games-btn, .in-app .theme-btn, .in-app .btn, .in-app .tabs button {
+  min-height: 46px;
+  font-size: 15px;
+  font-weight: 650;
+  border: 1px solid var(--accent);
+  border-radius: 12px;
+  justify-content: center;
+}
+.in-app .theme-btn { width: 46px; align-items: center; font-size: 24px; color: var(--text); }
+.in-app .tabs { display: flex; gap: 5px; }
+.in-app .tabs button { flex: 1 1 auto; padding: 6px 9px; color: var(--text); }
+.in-app .tabs .active, .in-app .btn.on { background: var(--accent); color: white; }
+.in-app .btn:not(.primary):not(.on):not(.app-reward) { background: var(--surface); color: var(--text); }
+.in-app .actions-row { flex-wrap: wrap; }
+.in-app .actions-row .btn { font-size: 14px; min-width: 76px; }
+.in-app .app-reward {
+  display: flex; width: 100%; margin: 12px auto; padding: 10px;
+  border: 0; background: #ffcf59; color: #382400; font-weight: 750;
+  box-shadow: 0 3px 0 #c78a14; line-height: 1.35;
+}
+.in-app .app-reward[hidden], .in-app [data-answers] button[hidden] { display: none; }
+.in-app .app-reward:disabled { opacity: .8; box-shadow: none; }
+.in-app .app-screen { max-width: 680px; text-align: center; padding: 14px; }
+.in-app h1 { font-size: 1.4rem; line-height: 1.2; margin: 8px 0 14px; }
+.in-app .app-brand { font-size: 1.15rem; }
+.in-app .app-privacy { display: inline-block; margin: 24px 0; color: var(--muted); }
+#catalog { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.app-game {
+  display: flex; flex-direction: column; text-align: left; gap: 6px; text-decoration: none;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+  padding: 10px; color: var(--text); box-shadow: var(--shadow);
+}
+.app-game strong { font-size: 17px; line-height: 1.1; }
+.app-game span { color: var(--muted); font-size: 13px; line-height: 1.3; }
+.app-game .app-icon { display: grid; place-items: center; height: 72px; font-size: 36px; border-radius: 11px; }
+.app-game .picture { background: url(/mobile/fox.jpg) center 55% / cover; font-size: 0; }
+.app-game b { text-align: center; color: white; background: var(--accent); padding: 10px 4px; border-radius: 10px; margin-top: auto; }
+.app-game:active, .in-app .btn:active { transform: translateY(2px); }
+.app-tools { display: flex; gap: 8px; align-items: center; justify-content: center; }
+.app-tools > * { flex: 1; }
+#puzzle { display: grid; gap: 3px; width: min(100%, 440px); aspect-ratio: 1; margin: 0 auto; }
+#puzzle button { border: 0; border-radius: 5px; cursor: pointer; padding: 0; }
+#puzzle .selected { outline: 4px solid #ffcf59; z-index: 1; }
+#puzzle .locked { box-shadow: inset 0 0 0 2px #2fab79; }
+#puzzle.preview { background: center / cover; }
+#puzzle.preview button { visibility: hidden; }
+#blocks { display: block; width: min(100%, 300px, 29vh); margin: 12px auto; border-radius: 12px; }
+#controls .btn { padding: 8px; font-size: 22px; }
+#controls .primary { flex: 2; font-size: 15px; }
+.in-app #status { margin: 12px 0; font-size: 15px; }
+.in-app #preview { margin-top: 12px; }
+.in-app .app-screen .app-reward { max-width: 440px; }
+.in-app .kb button { min-height: 42px; font-size: 16px; }
+.in-app .app-back { padding: 8px 12px; white-space: nowrap; }
+.in-app .app-screen .app-tools strong { font-size: 14px; }
+@media (max-width: 355px) {
+  .app-game { padding: 8px; }
+  .app-game strong { font-size: 15px; }
+  .in-app .site-header .wrap { padding: 0 8px; }
+}

@@ -83,7 +83,14 @@
     return res;
   }
 
+  var bonus = RZ.reward?.($("letters"), "Открыть 2 буквы", function () {
+    if (cur() && cur().w.length - S.revealed > 2) {
+      $("revealBtn").onclick();
+      $("revealBtn").onclick();
+    }
+  });
   function render() {
+    if (bonus) bonus.hidden = !cur() || cur().w.length - S.revealed <= 2;
     // прогресс и очки
     if (mode === "daily") {
       $("issue").textContent = "Выпуск №" + RZ.issueNumber(S.date) + " · " + RZ.humanDate(S.date);
@@ -143,6 +150,7 @@
     }
   }
   function finishWord(status, score) {
+    if (bonus) bonus.hidden = true;
     var wd = cur();
     if (mode === "daily") {
       S.results[S.idx] = { status: status, score: Math.max(0, score), revealed: S.revealed, w: wd.w };

@@ -25,6 +25,7 @@
   box-shadow: 0 3px 0 #c78a14; line-height: 1.35;
 }
 .in-app .app-reward[hidden], .in-app [data-answers] button[hidden] { display: none; }
+.in-app button[hidden] { display: none !important; }
 .in-app .app-reward:disabled { opacity: .8; box-shadow: none; }
 .in-app .app-screen { max-width: 680px; text-align: center; padding: 14px; }
 .in-app h1 { font-size: 1.4rem; line-height: 1.2; margin: 8px 0 14px; }

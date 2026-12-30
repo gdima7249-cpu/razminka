@@ -6,14 +6,12 @@
   const picture = "url(/mobile/fox.jpg)";
   let state = RZ.Store.get("picture_puzzle", null);
   let selected = -1;
-  let showing = false;
 
   function start(n) {
     const pieces = Array.from({length: n * n}, (_, i) => i);
     do RZ.shuffle(pieces); while (pieces.every((v, i) => i === v));
     state = { n, pieces, moves: 0 };
     selected = -1;
-    showing = false;
     render();
   }
 
@@ -35,10 +33,9 @@
       "Нажмите на две детали, чтобы поменять их местами. Собрано " + correct + " из " + pieces.length;
     board.style.gridTemplateColumns = "repeat(" + n + ",1fr)";
     board.style.backgroundImage = picture;
-    board.classList.toggle("preview", showing || done);
-    preview.hidden = done;
-    preview.textContent = showing ? "Вернуться к пазлу" : "Показать картинку";
-    if (hint) hint.hidden = done || showing;
+    board.classList.toggle("preview", done);
+    preview.hidden = !done;
+    if (hint) hint.hidden = done;
     board.replaceChildren(...pieces.map((piece, i) => {
       const tile = document.createElement("button");
       tile.setAttribute("aria-label", "Деталь " + (i + 1));
@@ -63,7 +60,7 @@
   });
   size.onclick = () => start(state.n === 5 ? 3 : state.n + 1);
   document.getElementById("restart").onclick = () => start(state.n);
-  preview.onclick = () => { showing = !showing; render(); };
+  preview.onclick = () => start(state.n);
   if (state) render();
   else start(3);
 })();

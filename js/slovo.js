@@ -83,14 +83,13 @@
     return res;
   }
 
-  var bonus = RZ.reward?.($("letters"), "Открыть 2 буквы", function () {
-    if (cur() && cur().w.length - S.revealed > 2) {
-      $("revealBtn").onclick();
-      $("revealBtn").onclick();
-    }
+  var bonus = RZ.reward?.($("letters"), "Открыть до 2 букв", function () {
+    if (!cur()) return;
+    revealLetter();
+    if (cur() && cur().w.length - S.revealed > 1) revealLetter();
   });
   function render() {
-    if (bonus) bonus.hidden = !cur() || cur().w.length - S.revealed <= 2;
+    if (bonus) bonus.hidden = !cur() || cur().w.length - S.revealed <= 1;
     // прогресс и очки
     if (mode === "daily") {
       $("issue").textContent = "Выпуск №" + RZ.issueNumber(S.date) + " · " + RZ.humanDate(S.date);
@@ -215,12 +214,14 @@
     S.picked.splice(p, 1); save(); render();
   });
   $("clearBtn").onclick = function () { if (!cur()) return; S.picked = []; save(); render(); };
-  $("revealBtn").onclick = function () {
+  function revealLetter() {
     var wd = cur(); if (!wd) return;
     S.picked = []; S.revealed++;
     if (S.revealed >= wd.w.length) { finishWord("ok", 0); return; }
     save(); render();
-  };
+  }
+  if (bonus) $("revealBtn").hidden = true;
+  else $("revealBtn").onclick = revealLetter;
   $("skipBtn").onclick = function () { if (cur()) finishWord("skip", 0); };
   $("shareBtn").onclick = function () {
     if (mode === "daily" && S.idx >= S.words.length) RZ.copyText(shareText());

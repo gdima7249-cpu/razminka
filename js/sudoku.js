@@ -132,11 +132,11 @@
       var b = e.target.closest("button"); if (b) input(+b.dataset.n);
     });
   }
-  var bonus = RZ.reward?.(document.getElementById("board"), "Заполнить 3 клетки", function () {
+  var bonus = RZ.reward?.(document.getElementById("board"), "Заполнить до 3 клеток", function () {
     for (var i = 0; i < 3 && !S.done; i++) hint();
   });
   function render() {
-    if (bonus) bonus.hidden = S.done || S.values.filter(function (v, i) { return v !== S.solution[i]; }).length < 3;
+    if (bonus) bonus.hidden = S.done;
     var sv = selected >= 0 ? S.values[selected] : 0;
     for (var i = 0; i < 81; i++) {
       var c = cells[i], v = S.values[i], given = S.puzzle[i] !== 0;
@@ -282,7 +282,8 @@
   });
   document.getElementById("eraseBtn").onclick = erase;
   document.getElementById("undoBtn").onclick = undo;
-  document.getElementById("hintBtn").onclick = hint;
+  if (bonus) document.getElementById("hintBtn").hidden = true;
+  else document.getElementById("hintBtn").onclick = hint;
   document.getElementById("notesBtn").onclick = toggleNotes;
   document.getElementById("newBtn").onclick = function () {
     if (S.done || confirmNew()) newGame(mode, true);

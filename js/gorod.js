@@ -147,6 +147,7 @@
       ? "Угадайте город за 6 попыток. Чем быстрее найдёте ответ, тем больше очков."
       : mode === "day"
       ? "<b>Город дня · " + RZ.humanDate(S.key) + "</b> — один город для всех. Новый в 00:00 по Москве."
+      : bonus ? "Угадайте город за 6 попыток. Следующую подсказку можно открыть за рекламу."
       : "Угадайте город по подсказкам. Каждая ошибка или кнопка «Ещё подсказка» открывает следующую. <b>Чем меньше подсказок — тем больше очков.</b>";
     render();
   }
@@ -154,17 +155,23 @@
   function maxPoints() { return isMapLike(S.mode) ? MAX_MAP : hintsFor(S.target).length; }
   var bonus = RZ.reward?.($("guessForm"), "Узнать начало названия", function () {
     if (S.done) return;
+    if (S.mode === "hints") return moreHint();
     S.bonus = C[S.target][0].slice(0, 2).toUpperCase();
     save(); render();
   });
   function render() {
     if (bonus) {
-      bonus.hidden = S.done;
-      if (S.bonus) {
+      bonus.hidden = S.done || (S.mode === "hints" && S.shown >= hintsFor(S.target).length);
+      if (S.mode === "hints") {
+        bonus.dataset.label = "▶ Ещё подсказка за рекламу";
+        bonus.textContent = bonus.dataset.label;
+        bonus.disabled = false;
+      } else if (S.bonus) {
         bonus.textContent = "Город начинается с «" + S.bonus + "»";
         bonus.disabled = true;
-      } else if (bonus.disabled && !bonus.textContent.includes("…")) {
+      } else if (!bonus.textContent.includes("…")) {
         bonus.disabled = false;
+        bonus.dataset.label = "▶ Узнать начало названия за рекламу";
         bonus.textContent = bonus.dataset.label;
       }
     }
@@ -189,7 +196,7 @@
     if ($("dayFeedback").textContent !== feedback) $("dayFeedback").textContent = feedback;
     $("hintPanel").style.display = isMap ? "none" : "";
     $("guesses").style.display = isMap ? "" : "none";
-    $("moreHint").style.display = isMap || S.done ? "none" : "";
+    $("moreHint").style.display = bonus || isMap || S.done ? "none" : "";
     if (isMap) {
       $("tries").textContent = "Попытка " + Math.min(S.guesses.length + 1, MAX_MAP) + " из " + MAX_MAP;
       var h = "";
@@ -242,6 +249,10 @@
     } else {
       var total = hintsFor(S.target).length;
       if (right) { S.done = true; S.won = true; S.points = Math.max(1, total + 1 - S.shown); }
+      else if (bonus) {
+        if (S.guesses.length >= MAX_MAP) S.done = true;
+        else RZ.toast("Не угадали. Осталось попыток: " + (MAX_MAP - S.guesses.length));
+      }
       else if (S.shown >= total) S.done = true;
       else { S.shown++; RZ.toast("Нет, это не " + label(i) + ". Открыта новая подсказка"); }
     }
@@ -333,7 +344,7 @@
 
   /* ---------- Кнопки ---------- */
   document.querySelectorAll(".tabs button").forEach(function (b) { b.addEventListener("click", function () { load(b.dataset.mode); }); });
-  $("moreHint").onclick = moreHint;
+  if (!bonus) $("moreHint").onclick = moreHint;
   $("giveUp").onclick = giveUp;
   $("shareBtn").onclick = function () { RZ.copyText(shareText()); };
   $("againBtn").onclick = function () { RZ.closeModal("winModal"); if (S.mode === "day") { load("map"); return; } newRound(S.mode); render(); };

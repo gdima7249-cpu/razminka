@@ -228,7 +228,8 @@
     document.querySelectorAll("#sizeTabs button").forEach(function (b) {
       b.onclick = function () { start(+b.getAttribute("data-n"), false); };
     });
-    $("hintBtn").onclick = hint;
+    if (bonus) $("hintBtn").hidden = true;
+    else $("hintBtn").onclick = hint;
     $("newBtn").onclick = function () { start(S.n, true); };
     $("clearSel").onclick = function () { sel = []; paintSel(); };
     $("againBtn").onclick = function () { RZ.closeModal("winModal"); start(S.n, true); };

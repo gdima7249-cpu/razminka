@@ -10,20 +10,30 @@
 </head>
 <body>
 <header class="site-header"><div class="wrap">
-
 <button class="theme-btn" type="button" aria-label="Сменить тему">◐</button>
 </div></header>
-<main class="wrap app-screen">
+<main class="wrap app-screen block-screen">
 <h1>Падающие фигуры</h1>
-<div class="app-tools"><strong id="score"></strong><button class="btn" id="pause">Начать</button></div>
-<canvas id="blocks" width="300" height="510" aria-label="Поле падающих фигур"></canvas>
-<div class="app-tools" id="controls">
+<div class="arena">
+  <div class="well">
+    <canvas id="blocks" width="300" height="600" aria-label="Игровое поле 10 на 20"></canvas>
+    <div id="overlay"><strong id="status" role="status"></strong><button class="btn primary" id="start">Играть</button></div>
+  </div>
+  <aside class="stats">
+    <div>Дальше<canvas id="next" width="100" height="88" aria-label="Следующая фигура"></canvas></div>
+    <div>Очки<strong id="score">0</strong></div>
+    <div>Ряды<strong id="lines">0</strong></div>
+    <div>Рекорд<strong id="best">0</strong></div>
+    <button class="btn" id="pause">Пауза</button>
+  </aside>
+</div>
+<div id="controls">
 <button class="btn" data-move="left" aria-label="Влево">←</button>
 <button class="btn" data-move="rotate" aria-label="Повернуть">↻</button>
 <button class="btn" data-move="right" aria-label="Вправо">→</button>
-<button class="btn primary" data-move="drop">Сбросить ↓</button>
+<button class="btn" data-move="down" aria-label="Опустить на клетку">↓</button>
+<button class="btn primary" data-move="drop" aria-label="Сбросить до дна">⤓</button>
 </div>
-<p id="status" role="status">Заполняйте ряды без пробелов. ↻ поворачивает фигуру.</p>
 </main>
 </body>
 </html>

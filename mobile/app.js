@@ -1,46 +1,51 @@
 (() => {
   "use strict";
   const games = [
-    ["Пазлы", "/mobile/puzzle.html", "🧩", "Соберите картинку", "g-orange"],
-    ["Падающие фигуры", "/mobile/blocks.html", "▦", "Заполняйте ряды", "g-violet"],
-    ["5 букв", "/5-bukv/", "🟩", "Угадайте слово", "g-teal"],
-    ["Угадай город", "/gorod/", "📍", "По карте и подсказкам", "g-blue"],
-    ["Судоку", "/sudoku/", "🔢", "Заполните клетки", "g-yellow"],
-    ["Сапёр", "/saper/", "💣", "Найдите все мины", "g-violet"],
-    ["Собери слово", "/slovo/", "🔤", "Расставьте буквы", "g-red"],
-    ["Филворд", "/filvord/", "🔎", "Найдите слова", "g-pink"],
-    ["Слова из слова", "/slova-iz-slova/", "✏️", "Составьте новые слова", "g-orange"],
-    ["Города России", "/viktorina-goroda-rossii/", "🗺️", "Угадайте округ", "g-green"]
+    ["Падающие фигуры", "/mobile/blocks.html"],
+    ["5 букв", "/5-bukv/"],
+    ["Угадай город", "/gorod/"],
+    ["Судоку", "/sudoku/"],
+    ["Сапёр", "/saper/"],
+    ["Собери слово", "/slovo/"],
+    ["Филворд", "/filvord/"],
+    ["Слова из слова", "/slova-iz-slova/"],
+    ["Города России", "/viktorina-goroda-rossii/"]
   ];
   const catalog = document.getElementById("catalog");
-  for (const [title, href, icon, desc, color] of games) {
-    if (!RZ.games.some(game => game.href === href)) RZ.games.push({title, href, icon, desc, color});
-  }
-  if (games.some(game => game[1] === location.pathname)) document.body.classList.add("app-playing");
+  const header = document.querySelector(".site-header .wrap");
+  const current = games.find(game => game[1] === location.pathname);
   if (catalog) {
     document.body.classList.add("app-home");
-    for (const [name, href, icon, description, color] of games) {
+    games.forEach(([name, href], i) => {
       const card = document.createElement("a");
       card.className = "app-game";
       card.href = href;
-      card.innerHTML = '<span class="app-icon ' + color + '" aria-hidden="true">' + icon +
-        '</span><strong>' + name + '</strong><span>' + description + '</span><b>Играть →</b>';
-      if (name === "Пазлы") card.firstChild.classList.add("picture");
+      const icon = document.createElement("span");
+      icon.className = "app-icon";
+      icon.style.backgroundPosition = (i % 3) * 50 + "% " + Math.floor(i / 3) * 50 + "%";
+      const label = document.createElement("strong");
+      label.textContent = name;
+      card.append(icon, label);
       catalog.append(card);
-    }
-  }
-  const header = document.querySelector(".site-header .wrap");
-  if (header && !catalog) {
+    });
+  } else if (header) {
+    if (current || location.pathname === "/mobile/puzzle.html") document.body.classList.add("app-playing");
     const back = document.createElement("a");
-    back.className = "btn primary app-back";
+    back.className = "app-back";
     back.href = "/";
-    back.textContent = "← Все игры";
+    back.textContent = "← Игры";
     header.prepend(back);
+    const title = document.createElement("strong");
+    title.textContent = current ? current[0] : document.title;
+    title.className = "app-title";
+    header.insertBefore(title, header.querySelector(".theme-btn"));
+    if (current) document.querySelector(".game-head")?.classList.add("app-heading");
+    if (!current && !document.querySelector(".app-screen")) title.textContent = "Разминка ума";
   }
 
   const balance = () => RZ.Store.get("hint_balance", 0);
   const balanceLabel = document.getElementById("hintBalance");
-  if (balanceLabel) balanceLabel.textContent = "Подсказки: " + balance();
+  if (balanceLabel) balanceLabel.textContent = "Подсказки · " + balance();
 
   let pending = null;
   let sequence = 0;
@@ -56,7 +61,6 @@
         "Реклама недоступна. Можно играть дальше");
     }
     button.refreshHint();
-    button.dispatchEvent(new Event("hintfinished"));
   };
 
   RZ.reward = (anchor, label, award, eligible = () => true) => {
@@ -68,9 +72,11 @@
     button.refreshHint = () => {
       button.disabled = !!pending;
       const count = balance();
-      button.textContent = pending ? "Загружаем рекламу…" : count > 0
-        ? "Подсказка · " + count + " — " + button.dataset.label
-        : "▶ Получить 3 подсказки за рекламу";
+      const caption = document.createElement("strong");
+      caption.textContent = pending ? "Загрузка…" : count ? "Подсказка · " + count : "▶ 3 подсказки за рекламу";
+      const detail = document.createElement("span");
+      detail.textContent = button.dataset.label;
+      button.replaceChildren(caption, detail);
     };
     button.refreshHint();
     anchor.insertAdjacentElement("afterend", button);

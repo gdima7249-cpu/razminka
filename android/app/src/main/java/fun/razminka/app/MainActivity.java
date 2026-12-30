@@ -49,7 +49,6 @@ public class MainActivity extends Activity {
     //  - кнопка «Поделиться» открывает системное окно Android;
     //  - ссылка «Конфиденциальность» ведёт на политику приложения.
     private static final String APP_JS =
-            "<link rel='stylesheet' href='/mobile/app.css'>" +
             "<script defer src='/mobile/app.js'></script>" +
             "<script>(function(){window.RZ_APP=1;" +
             "try{localStorage.setItem('rz_cookie_ok','true');}catch(e){}" +
@@ -245,6 +244,7 @@ public class MainActivity extends Activity {
         while ((n = in.read(chunk)) > 0) buf.write(chunk, 0, n);
         in.close();
         String html = buf.toString("UTF-8");
+        html = html.replace("</head>", "<link rel='stylesheet' href='/mobile/app.css'></head>");
         int head = html.indexOf("<head>");
         html = head >= 0
                 ? html.substring(0, head + 6) + APP_JS + html.substring(head + 6)

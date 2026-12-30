@@ -10,15 +10,28 @@
 </head>
 <body>
 <header class="site-header"><div class="wrap">
-
 <button class="theme-btn" type="button" aria-label="Сменить тему">◐</button>
 </div></header>
 <main class="wrap app-screen">
-<h1>Пазлы</h1>
-<div class="app-tools"><button class="btn" id="size">9 деталей</button><button class="btn" id="restart">Новый пазл</button></div>
-<p id="status" role="status"></p>
-<div id="puzzle"></div>
-<button class="btn primary" id="preview">Сыграть ещё</button>
+<section id="collection">
+  <h1>Сложность</h1>
+  <div class="difficulty" aria-label="Количество деталей">
+    <button data-size="3">9 деталей</button>
+    <button data-size="4">16 деталей</button>
+    <button data-size="5">25 деталей</button>
+    <button data-size="6">36 деталей</button>
+  </div>
+  <h2>Выберите картинку</h2>
+  <div id="gallery"></div>
+</section>
+<section id="session" hidden>
+  <div class="app-tools"><button class="btn" id="collectionBtn">← Картинки</button><button class="btn" id="restart">Начать заново</button></div>
+  <h1 id="pictureTitle"></h1>
+  <p id="status" role="status"></p>
+  <div id="puzzle"></div>
+  <button class="btn primary" id="preview">Следующая картинка →</button>
+  <p id="instruction">Перетащите деталь или нажмите на две, чтобы поменять их местами.</p>
+</section>
 </main>
 </body>
 </html>

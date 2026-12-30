@@ -147,7 +147,7 @@
       ? "Угадайте город за 6 попыток. Чем быстрее найдёте ответ, тем больше очков."
       : mode === "day"
       ? "<b>Город дня · " + RZ.humanDate(S.key) + "</b> — один город для всех. Новый в 00:00 по Москве."
-      : bonus ? "Угадайте город за 6 попыток. Следующую подсказку можно открыть за рекламу."
+      : bonus ? "Угадайте город за 6 попыток. Нажмите «Подсказка», чтобы узнать ещё один факт."
       : "Угадайте город по подсказкам. Каждая ошибка или кнопка «Ещё подсказка» открывает следующую. <b>Чем меньше подсказок — тем больше очков.</b>";
     render();
   }
@@ -163,16 +163,14 @@
     if (bonus) {
       bonus.hidden = S.done || (S.mode === "hints" && S.shown >= hintsFor(S.target).length);
       if (S.mode === "hints") {
-        bonus.dataset.label = "▶ Ещё подсказка за рекламу";
-        bonus.textContent = bonus.dataset.label;
-        bonus.disabled = false;
+        bonus.dataset.label = "Узнать ещё один факт";
+        bonus.refreshHint();
       } else if (S.bonus) {
         bonus.textContent = "Город начинается с «" + S.bonus + "»";
         bonus.disabled = true;
-      } else if (!bonus.textContent.includes("…")) {
-        bonus.disabled = false;
-        bonus.dataset.label = "▶ Узнать начало названия за рекламу";
-        bonus.textContent = bonus.dataset.label;
+      } else {
+        bonus.dataset.label = "Узнать начало названия";
+        bonus.refreshHint();
       }
     }
     var st = TOP.localStats(S.mode);

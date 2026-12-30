@@ -36,7 +36,7 @@
       if (!S || S.done) S = newEndless();
     }
     cur = "";
-    if (hintButton && !S.hint) { hintButton.disabled = false; hintButton.textContent = hintButton.dataset.label; }
+    if (hintButton && !S.hint) hintButton.refreshHint();
     save(); render();
   }
   function save() { RZ.Store.set(S.mode === "daily" ? "five_daily" : "five_endless", S); }

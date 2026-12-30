@@ -38,17 +38,24 @@
     header.prepend(back);
   }
 
+  const balance = () => RZ.Store.get("hint_balance", 0);
+  const balanceLabel = document.getElementById("hintBalance");
+  if (balanceLabel) balanceLabel.textContent = "Подсказки: " + balance();
+
   let pending = null;
   let sequence = 0;
   window.rzHintResult = (id, result) => {
     if (!pending || pending.id !== id) return;
-    const { button, award, label } = pending;
+    const { button } = pending;
     pending = null;
-    button.disabled = false;
-    button.textContent = label;
-    if (result === "rewarded") award();
-    else RZ.toast(result === "closed" ? "Досмотрите рекламу, чтобы получить подсказку" :
-      "Реклама недоступна. Можно играть дальше");
+    if (result === "rewarded") {
+      RZ.Store.set("hint_balance", balance() + 3);
+      RZ.toast("Получено 3 подсказки. Используйте их в любой игре");
+    } else {
+      RZ.toast(result === "closed" ? "Досмотрите рекламу, чтобы получить подсказки" :
+        "Реклама недоступна. Можно играть дальше");
+    }
+    button.refreshHint();
     button.dispatchEvent(new Event("hintfinished"));
   };
 
@@ -57,15 +64,27 @@
     const button = document.createElement("button");
     button.type = "button";
     button.className = "btn app-reward";
-    const text = "▶ " + label + " за рекламу";
-    button.dataset.label = text;
-    button.textContent = text;
+    button.dataset.label = label;
+    button.refreshHint = () => {
+      button.disabled = !!pending;
+      const count = balance();
+      button.textContent = pending ? "Загружаем рекламу…" : count > 0
+        ? "Подсказка · " + count + " — " + button.dataset.label
+        : "▶ Получить 3 подсказки за рекламу";
+    };
+    button.refreshHint();
     anchor.insertAdjacentElement("afterend", button);
     button.onclick = () => {
-      if (pending || !eligible()) return;
-      pending = { id: ++sequence, button, award, label: text };
-      button.disabled = true;
-      button.textContent = "Загружаем рекламу…";
+      if (pending || button.disabled || !eligible()) return;
+      const count = balance();
+      if (count > 0) {
+        RZ.Store.set("hint_balance", count - 1);
+        button.refreshHint();
+        award();
+        return;
+      }
+      pending = { id: ++sequence, button };
+      button.refreshHint();
       RZAndroid.showHintAd(pending.id);
     };
     return button;

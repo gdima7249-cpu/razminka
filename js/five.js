@@ -35,11 +35,15 @@
       S = RZ.Store.get("five_endless", null);
       if (!S || S.done) S = newEndless();
     }
-    cur = "";
+    cur = window.RZ_APP && !S.done ? S.draft || "" : "";
+    if (window.RZ_APP) RZ.Store.set("five_mode", mode);
     if (hintButton && !S.hint) hintButton.refreshHint();
     save(); render();
   }
-  function save() { RZ.Store.set(S.mode === "daily" ? "five_daily" : "five_endless", S); }
+  function save() {
+    if (window.RZ_APP) S.draft = cur;
+    RZ.Store.set(S.mode === "daily" ? "five_daily" : "five_endless", S);
+  }
 
   // оценка попытки с учётом повторяющихся букв
   function score(guess, answer) {
@@ -127,8 +131,11 @@
   function press(k) {
     if (S.done) return;
     if (k === "enter") return submit();
-    if (k === "back") { cur = cur.slice(0, -1); return render(); }
-    if (cur.length < LEN && /^[а-я]$/.test(k)) { cur += k; render(); }
+    if (k === "back") cur = cur.slice(0, -1);
+    else if (cur.length < LEN && /^[а-я]$/.test(k)) cur += k;
+    else return;
+    if (window.RZ_APP) save();
+    render();
   }
   function submit() {
     if (cur.length < LEN) { RZ.toast("Нужно 5 букв"); return shake(); }
@@ -195,6 +202,7 @@
     $("nextBtn").onclick = next;
     $("againBtn").onclick = next;
     $("shareBtn").onclick = function () { RZ.copyText(shareText()); };
+    if (window.RZ_APP && !location.hash && RZ.Store.get("five_mode", "") === "endless") mode = "endless";
     setupHint();
     load();
   });

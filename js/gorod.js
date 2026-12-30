@@ -128,6 +128,7 @@
     return (h ? h + " ч " : "") + m + " мин";
   }
   function load(mode) {
+    if (window.RZ_APP) RZ.Store.set("gorod_mode", mode);
     document.querySelectorAll(".tabs button").forEach(function (b) {
       var selected = b.dataset.mode === mode;
       b.classList.toggle("active", selected);
@@ -348,7 +349,9 @@
   $("againBtn").onclick = function () { RZ.closeModal("winModal"); if (S.mode === "day") { load("map"); return; } newRound(S.mode); render(); };
 
   drawMap();
-  load(location.hash === "#hints" ? "hints" : location.hash === "#day" ? "day" : "map");
+  var lastMode = window.RZ_APP && !location.hash && RZ.Store.get("gorod_mode", "map");
+  load(location.hash === "#hints" || lastMode === "hints" ? "hints" :
+    location.hash === "#day" || lastMode === "day" ? "day" : "map");
   window.addEventListener("hashchange", function () { var m = location.hash === "#hints" ? "hints" : location.hash === "#day" ? "day" : "map"; if (m !== S.mode) load(m); });
   window.__gorod = { state: function () { return S; }, C: C, dist: dist, guess: guess, label: label, pool: POOL, hintsFor: hintsFor };
 })();

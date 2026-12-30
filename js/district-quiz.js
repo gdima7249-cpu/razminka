@@ -46,16 +46,30 @@
   let index;
   let correct;
   let answered;
+  let choice;
+  let usedHint;
 
-  const bonus = RZ.reward?.(controls, "Убрать 2 неверных ответа", () => {
-    if (answered) return;
+  function saveRound() {
+    if (window.RZ_APP) RZ.Store.set("district_round", {seed, index, correct, choice, usedHint});
+  }
+
+  function revealHint() {
     const wrong = [...controls.children].filter(b => b.textContent !== round[index].district);
     wrong.slice(0, 2).forEach(b => { b.hidden = true; });
     bonus.hidden = true;
+    usedHint = true;
+    saveRound();
+  }
+
+  const bonus = RZ.reward?.(controls, "Убрать 2 неверных ответа", () => {
+    if (answered) return;
+    revealHint();
   });
   function showQuestion() {
     if (bonus) bonus.hidden = false;
     answered = false;
+    usedHint = false;
+    choice = null;
     const item = round[index];
     progress.textContent = `Вопрос ${index + 1} из ${round.length}`;
     city.textContent = item.name;
@@ -70,9 +84,11 @@
       button.addEventListener("click", () => {
         if (answered) return;
         answered = true;
+        choice = option;
         if (bonus) bonus.hidden = true;
         const right = option === item.district;
         if (right) correct++;
+        saveRound();
         for (const choice of controls.children) {
           choice.setAttribute("aria-disabled", "true");
           if (choice.textContent === item.district) choice.dataset.answer = "correct";
@@ -85,6 +101,7 @@
       return button;
     }));
     city.focus();
+    saveRound();
   }
 
   function begin(setSeed) {
@@ -109,6 +126,7 @@
       return;
     }
     question.hidden = true;
+    if (window.RZ_APP) RZ.Store.del("district_round");
     score.textContent = `Результат: ${correct} из ${round.length}`;
     result.hidden = false;
     score.focus();
@@ -120,4 +138,19 @@
 
   if (initialSeed) start.textContent = "Пройти викторину друга";
   start.hidden = false;
+  const saved = window.RZ_APP && !initialSeed && RZ.Store.get("district_round", null);
+  if (saved && /^[a-f0-9]{8}$/.test(saved.seed) && Number.isInteger(saved.index) &&
+      saved.index >= 0 && saved.index < ROUND_LENGTH) {
+    seed = saved.seed;
+    round = buildRound(CITIES, RZ.rng("district-quiz-v1-" + seed), RZ.shuffle);
+    if (round.length === ROUND_LENGTH) {
+      index = saved.index;
+      correct = saved.correct - (saved.choice === round[index].district ? 1 : 0);
+      start.hidden = true;
+      question.hidden = false;
+      showQuestion();
+      if (saved.usedHint && bonus) revealHint();
+      if (saved.choice) [...controls.children].find(b => b.textContent === saved.choice)?.click();
+    }
+  }
 })();

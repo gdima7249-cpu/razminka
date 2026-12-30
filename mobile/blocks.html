@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Падающие фигуры</title>
+<title>Блоки</title>
 <link rel="stylesheet" href="/css/style.css">
 <script src="/js/common.js"></script>
 <script defer src="/mobile/blocks.js"></script>
@@ -13,27 +13,22 @@
 <button class="theme-btn" type="button" aria-label="Сменить тему">◐</button>
 </div></header>
 <main class="wrap app-screen block-screen">
-<h1>Падающие фигуры</h1>
-<div class="arena">
-  <div class="well">
-    <canvas id="blocks" width="300" height="600" aria-label="Игровое поле 10 на 20"></canvas>
-    <div id="overlay"><strong id="status" role="status"></strong><button class="btn primary" id="start">Играть</button></div>
-  </div>
-  <aside class="stats">
-    <div>Дальше<canvas id="next" width="100" height="88" aria-label="Следующая фигура"></canvas></div>
+  <div class="block-score">
     <div>Очки<strong id="score">0</strong></div>
-    <div>Ряды<strong id="lines">0</strong></div>
     <div>Рекорд<strong id="best">0</strong></div>
-    <button class="btn" id="pause">Пауза</button>
-  </aside>
-</div>
-<div id="controls">
-<button class="btn" data-move="left" aria-label="Влево">←</button>
-<button class="btn" data-move="rotate" aria-label="Повернуть">↻</button>
-<button class="btn" data-move="right" aria-label="Вправо">→</button>
-<button class="btn" data-move="down" aria-label="Опустить на клетку">↓</button>
-<button class="btn primary" data-move="drop" aria-label="Сбросить до дна">⤓</button>
-</div>
+    <button class="btn" id="restart">Заново</button>
+  </div>
+  <div class="block-field">
+    <div id="matrix" aria-label="Поле 8 на 8"></div>
+    <div id="result" hidden>
+      <strong>Нет свободного места</strong>
+      <span id="finalScore"></span>
+      <button class="btn primary" id="again">Играть снова</button>
+    </div>
+  </div>
+  <div id="tray" aria-label="Фигуры"></div>
+  <p id="status" role="status">Перетащите фигуру на поле. Заполняйте ряды и столбцы.</p>
+  <a class="mode-link" href="/mobile/falling.html">Падающие фигуры →</a>
 </main>
 </body>
 </html>

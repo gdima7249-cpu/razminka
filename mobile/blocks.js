@@ -1,192 +1,235 @@
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
-  const width = 10, height = 20;
-  const canvas = $("blocks");
-  const ctx = canvas.getContext("2d");
-  const nextCtx = $("next").getContext("2d");
-  const controls = $("controls");
+  const side = 8;
+  const matrix = $("matrix");
+  const tray = $("tray");
   const shapes = [
-    [[0,0],[1,0],[2,0],[3,0]], [[0,0],[1,0],[0,1],[1,1]],
-    [[0,0],[1,0],[2,0],[1,1]], [[0,0],[0,1],[1,1],[2,1]],
-    [[2,0],[0,1],[1,1],[2,1]], [[1,0],[2,0],[0,1],[1,1]],
-    [[0,0],[1,0],[1,1],[2,1]]
-  ];
-  const colors = ["#3cd7ee","#ffcd4b","#ac78ff","#5085ff","#ff943b","#66dc7b","#ff5875"];
-  const blank = () => Array(width).fill(null);
-  let bag = [], grid, piece, type, next, x, y, timer, running, ended, lines, points, ghost;
-  let first = true;
-  let best = RZ.Store.get("blocks_points", 0);
+    ["1"], ["11"], ["1","1"], ["111"], ["1","1","1"], ["11","11"],
+    ["11","10"], ["11","01"], ["10","11"], ["01","11"],
+    ["111","010"], ["010","111"], ["110","011"], ["011","110"],
+    ["111","100"], ["111","001"], ["100","111"], ["001","111"],
+    ["11","10","10"], ["11","01","01"], ["10","10","11"], ["01","01","11"],
+    ["1111"], ["1","1","1","1"], ["111","111"], ["11","11","11"],
+    ["111","111","111"], ["11111"], ["1","1","1","1","1"]
+  ].map(rows => ({
+    w: rows[0].length, h: rows.length,
+    cells: rows.flatMap((row, y) => Array.from(row, (v, x) => v === "1" ? [x,y] : null).filter(Boolean))
+  }));
+  const colors = ["#45c9e5","#fdba47","#9665f3","#f26582","#58ce84","#5582fa","#f18446"];
+  const rows = Array.from({length:side}, (_, y) => Array.from({length:side}, (_, x) => y * side + x));
+  const columns = rows.map((_, x) => rows.map(row => row[x]));
+  const lines = rows.concat(columns);
+  const tiles = rows.flat().map(index => {
+    const cell = document.createElement("button");
+    cell.type = "button";
+    cell.setAttribute("aria-label", "Ряд " + (Math.floor(index / side) + 1) + ", клетка " + (index % side + 1));
+    cell.dataset.cell = index;
+    matrix.append(cell);
+    return cell;
+  });
+  let state, selected = -1, dragging = null, suggested = null;
+  const storageKey = "blocks_grid_v1";
+  const instruction = "Перетащите фигуру или выберите её и нажмите на клетку.";
+  let best = RZ.Store.get("blocks_grid_best", 0);
 
-  function pick() {
-    if (!bag.length) bag = RZ.shuffle([0,1,2,3,4,5,6]);
-    return bag.pop();
+  function placement(piece, x, y) {
+    if (!piece) return null;
+    const shape = shapes[piece.shape];
+    if (x < 0 || y < 0 || x + shape.w > side || y + shape.h > side) return null;
+    const cells = shape.cells.map(([dx,dy]) => (y + dy) * side + x + dx);
+    if (cells.some(i => state.grid[i] !== null)) return null;
+    const filled = lines.filter(line => line.every(i => state.grid[i] !== null || cells.includes(i)));
+    return {cells, filled};
   }
-  function fits(shape, left, top) {
-    return shape.every(([dx, dy]) => {
-      const col = left + dx, row = top + dy;
-      return col >= 0 && col < width && row >= 0 && row < height && !grid[row][col];
+
+  function options(slot) {
+    const piece = state.pieces[slot];
+    const legal = [];
+    if (!piece) return legal;
+    for (let y = 0; y < side; y++) {
+      for (let x = 0; x < side; x++) {
+        const move = placement(piece, x, y);
+        if (move) legal.push({...move, slot, x, y});
+      }
+    }
+    return legal;
+  }
+
+  function drawPieces() {
+    const pool = shapes.map((_, shape) => ({shape, color: Math.floor(Math.random() * colors.length)}));
+    const available = pool.filter(piece => {
+      for (let i = 0; i < 64; i++) {
+        if (placement(piece, i % side, Math.floor(i / side))) return true;
+      }
+      return false;
     });
-  }
-  function landing() {
-    let row = y;
-    while (fits(piece, x, row + 1)) row++;
-    return row;
-  }
-  function block(context, left, top, side, color) {
-    context.fillStyle = color;
-    context.fillRect(left + 1, top + 1, side - 2, side - 2);
-    context.fillStyle = "#ffffff55";
-    context.fillRect(left + 3, top + 3, side - 6, 3);
-    context.fillStyle = "#00183838";
-    context.fillRect(left + 3, top + side - 5, side - 6, 3);
-  }
-  function drawNext() {
-    nextCtx.clearRect(0, 0, 100, 88);
-    const shape = shapes[next];
-    const w = Math.max(...shape.map(p => p[0])) + 1;
-    const h = Math.max(...shape.map(p => p[1])) + 1;
-    shape.forEach(([dx,dy]) => block(nextCtx, 50 - w * 10 + dx * 20, 44 - h * 10 + dy * 20, 20, colors[next]));
-  }
-  function draw() {
-    ctx.fillStyle = "#10182b";
-    ctx.fillRect(0, 0, 300, 600);
-    grid.forEach((row, j) => row.forEach((color, i) => {
-      if (color) block(ctx, i * 30, j * 30, 30, color);
-      else {
-        ctx.fillStyle = "#1b2740";
-        ctx.fillRect(i * 30 + 1, j * 30 + 1, 28, 28);
-      }
-    }));
-    if (!ended) {
-      if (ghost) {
-        const row = landing();
-        ctx.strokeStyle = colors[type];
-        ctx.lineWidth = 3;
-        piece.forEach(([dx,dy]) => ctx.strokeRect((x + dx) * 30 + 4, (row + dy) * 30 + 4, 22, 22));
-      }
-      piece.forEach(([dx,dy]) => block(ctx, (x + dx) * 30, (y + dy) * 30, 30, colors[type]));
-    }
-    $("score").textContent = points;
-    $("lines").textContent = lines;
-    $("best").textContent = best;
-    $("pause").disabled = !running;
-    $("overlay").hidden = running;
-    $("status").textContent = ended ? "Игра окончена" : first ? "Собирайте ряды" : "Пауза";
-    $("start").textContent = ended ? "Заново" : first ? "Играть" : "Продолжить";
-    controls.querySelectorAll("button").forEach(b => b.disabled = !running);
-    if (hint) hint.hidden = ended || ghost || first;
-  }
-  function pause() {
-    clearInterval(timer);
-    running = false;
-    draw();
-  }
-  function resume() {
-    clearInterval(timer);
-    running = true;
-    first = false;
-    timer = setInterval(() => move("down"), Math.max(140, 850 - Math.floor(lines / 5) * 70));
-    draw();
-  }
-  function spawn() {
-    type = next;
-    next = pick();
-    piece = shapes[type];
-    x = type === 1 ? 4 : 3;
-    y = 0;
-    ghost = false;
-    ended = !fits(piece, x, y);
-    drawNext();
-    if (ended) pause();
-  }
-  function reset() {
-    grid = Array.from({length: height}, blank);
-    lines = points = 0;
-    bag = [];
-    next = pick();
-    spawn();
-  }
-  function lock() {
-    piece.forEach(([dx,dy]) => grid[y + dy][x + dx] = colors[type]);
-    grid = grid.filter(row => row.includes(null));
-    const cleared = height - grid.length;
-    points += [0,100,300,500,800][cleared] * (1 + Math.floor(lines / 5));
-    lines += cleared;
-    while (grid.length < height) grid.unshift(blank());
-    if (points > best) {
-      best = points;
-      RZ.Store.set("blocks_points", best);
-    }
-    spawn();
-    if (!ended) resume();
-  }
-  function move(action) {
-    if (!running) return;
-    if (action === "drop") {
-      const bottom = landing();
-      points += (bottom - y) * 2;
-      y = bottom;
-      lock();
-    } else if (action === "down") {
-      if (fits(piece, x, y + 1)) y++;
-      else lock();
-    } else if (action === "rotate") {
-      const edge = Math.max(...piece.map(p => p[1]));
-      const rotated = piece.map(([dx,dy]) => [edge - dy, dx]);
-      const offset = [0,-1,1,-2,2].find(d => fits(rotated, x + d, y));
-      if (offset !== undefined) {
-        x += offset;
-        piece = rotated;
-      }
-    } else {
-      const col = x + (action === "left" ? -1 : 1);
-      if (fits(piece, col, y)) x = col;
-    }
-    draw();
+    if (!available.length) return [null, null, null];
+    const choices = RZ.shuffle(available).slice(0, 3);
+    while (choices.length < 3) choices.push(available[0]);
+    return choices;
   }
 
-  const hint = RZ.reward(controls, "Показать место падения", () => {
-    ghost = true;
-    draw();
-  });
-  if (hint) hint.addEventListener("click", () => {
-    if (hint.disabled && running) pause();
-  });
-  $("pause").onclick = pause;
-  $("start").onclick = () => {
-    if (hint?.disabled) return;
-    if (ended) reset();
-    resume();
-  };
-  controls.onclick = event => {
-    const action = event.target.dataset.move;
-    if (action) move(action);
-  };
-  let start;
-  canvas.addEventListener("pointerdown", e => {
-    if (!running) return;
-    start = [e.clientX, e.clientY];
-    canvas.setPointerCapture(e.pointerId);
-  });
-  canvas.addEventListener("pointerup", e => {
-    if (!start) return;
-    const dx = e.clientX - start[0], dy = e.clientY - start[1];
-    start = null;
-    if (Math.abs(dx) < 14 && Math.abs(dy) < 14) move("rotate");
-    else if (dy > Math.abs(dx)) move("drop");
-    else if (Math.abs(dx) > Math.abs(dy)) {
-      const steps = Math.round(Math.abs(dx) * width / canvas.clientWidth);
-      for (let i = 0; i < steps; i++) move(dx < 0 ? "left" : "right");
+  function paint(preview) {
+    const chosen = state.pieces[selected];
+    const clearing = new Set(preview?.filled.flat() || []);
+    tiles.forEach((cell, i) => {
+      const filled = state.grid[i];
+      const target = preview?.cells.includes(i);
+      cell.className = filled !== null ? "filled" : "";
+      if (target) cell.classList.add("target");
+      if (clearing.has(i)) cell.classList.add("clearing");
+      cell.style.setProperty("--piece", target ? colors[chosen.color] : colors[filled] || "");
+    });
+    Array.from(tray.children).forEach((button, i) => button.setAttribute("aria-pressed", String(i === selected)));
+  }
+
+  function render() {
+    const ended = !state.pieces.some((_, slot) => options(slot).length);
+    $("result").hidden = !ended;
+    $("finalScore").textContent = "Очки: " + state.score;
+    $("score").textContent = state.score;
+    $("best").textContent = best;
+    $("status").textContent = state.combo > 1 ? "Серия ×" + state.combo + " · " + instruction : instruction;
+    if (hint) hint.hidden = ended || !!suggested;
+    tray.replaceChildren(...state.pieces.map((piece, i) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.slot = i;
+      button.setAttribute("aria-label", "Фигура " + (i + 1));
+      button.disabled = !piece || ended;
+      if (!piece) return button;
+      const shape = shapes[piece.shape];
+      const graphic = document.createElement("span");
+      graphic.className = "shape";
+      graphic.style.gridTemplateColumns = "repeat(" + shape.w + ",var(--unit))";
+      graphic.style.setProperty("--piece", colors[piece.color]);
+      shape.cells.forEach(([x,y]) => {
+        const cell = document.createElement("i");
+        cell.style.gridArea = (y + 1) + " / " + (x + 1);
+        graphic.append(cell);
+      });
+      button.append(graphic);
+      return button;
+    }));
+    paint(suggested);
+    if (ended) RZ.Store.del(storageKey);
+    else RZ.Store.set(storageKey, state);
+  }
+
+  function reset() {
+    state = {grid: Array(64).fill(null), score: 0, combo: 0};
+    state.pieces = drawPieces();
+    selected = -1;
+    suggested = null;
+    render();
+  }
+
+  function place(move) {
+    if (!move) {
+      $("status").textContent = "Фигура не помещается. Попробуйте другое место.";
+      paint(suggested);
+      return;
     }
+    const piece = state.pieces[selected];
+    move.cells.forEach(i => state.grid[i] = piece.color);
+    move.filled.flat().forEach(i => state.grid[i] = null);
+    state.combo = move.filled.length ? state.combo + 1 : 0;
+    state.score += move.cells.length + 10 * move.filled.length * state.combo;
+    if (state.score > best) {
+      best = state.score;
+      RZ.Store.set("blocks_grid_best", best);
+    }
+    state.pieces[selected] = null;
+    if (state.pieces.every(p => p === null)) state.pieces = drawPieces();
+    selected = -1;
+    suggested = null;
+    render();
+    const removed = new Set(move.filled.flat());
+    if (removed.size) {
+      $("status").textContent = "Линий собрано: " + move.filled.length + " · Серия ×" + state.combo;
+    }
+    for (const i of new Set([...move.cells, ...removed])) {
+      tiles[i].classList.add(removed.has(i) ? "cleared" : "placed");
+    }
+  }
+
+  function select(slot) {
+    if (!state.pieces[slot]) return;
+    selected = slot;
+    if (suggested?.slot !== slot) suggested = null;
+    if (hint) hint.hidden = !!suggested;
+    paint(suggested);
+    $("status").textContent = suggested ? "Нажмите на подсвеченную область, чтобы поставить фигуру." :
+      "Нажмите на клетку для верхнего левого угла фигуры.";
+  }
+
+  const hint = RZ.reward($("status"), "Показать подходящий ход", () => {
+    const moves = state.pieces.flatMap((_, slot) => options(slot));
+    moves.sort((a,b) => b.filled.length - a.filled.length || b.cells.length - a.cells.length);
+    suggested = moves[0];
+    select(suggested.slot);
+    hint.hidden = true;
+  }, () => !suggested && state.pieces.some((_, slot) => options(slot).length));
+
+  matrix.onclick = event => {
+    const tile = event.target.closest("[data-cell]");
+    if (!tile) return;
+    if (selected < 0) return RZ.toast("Сначала выберите фигуру");
+    const index = +tile.dataset.cell;
+    if (suggested?.cells.includes(index)) return place(suggested);
+    place(placement(state.pieces[selected], index % side, Math.floor(index / side)));
+  };
+
+  function position(event) {
+    const first = tiles[0].getBoundingClientRect();
+    const step = tiles[1].getBoundingClientRect().left - first.left;
+    const shape = shapes[state.pieces[selected].shape];
+    const x = Math.round((event.clientX - first.left) / step - shape.w / 2);
+    const y = Math.round((event.clientY - first.top - dragging.lift) / step - shape.h / 2);
+    return placement(state.pieces[selected], x, y);
+  }
+  tray.addEventListener("pointerdown", event => {
+    const button = event.target.closest("[data-slot]");
+    if (!button || button.disabled || dragging) return;
+    select(+button.dataset.slot);
+    dragging = {id:event.pointerId, x:event.clientX, y:event.clientY, button,
+      lift: event.pointerType === "touch" ? 58 : 0};
+    button.setPointerCapture(event.pointerId);
   });
-  canvas.addEventListener("pointercancel", () => { start = null; });
-  document.addEventListener("keydown", e => {
-    const action = {ArrowLeft:"left",ArrowRight:"right",ArrowUp:"rotate",ArrowDown:"down"," ":"drop"}[e.key];
-    if (action && running) { e.preventDefault(); move(action); }
+  tray.addEventListener("pointermove", event => {
+    if (!dragging || dragging.id !== event.pointerId) return;
+    const dx = event.clientX - dragging.x, dy = event.clientY - dragging.y;
+    if (!dragging.moved && Math.hypot(dx,dy) < 7) return;
+    dragging.moved = true;
+    const shape = dragging.button.firstChild;
+    shape.style.transform = "translate(" + dx + "px," + (dy - dragging.lift) + "px)";
+    shape.classList.add("dragging");
+    paint(position(event));
   });
-  document.addEventListener("visibilitychange", () => { if (document.hidden && running) pause(); });
-  window.addEventListener("pagehide", () => { if (running) pause(); });
-  reset();
-  pause();
+  function release(event) {
+    if (!dragging || dragging.id !== event.pointerId) return;
+    const move = event.type === "pointerup" && dragging.moved ? position(event) : null;
+    dragging.button.firstChild.style.transform = "";
+    dragging.button.firstChild.classList.remove("dragging");
+    dragging = null;
+    if (move) place(move);
+    else paint(suggested);
+  }
+  tray.addEventListener("pointerup", release);
+  tray.addEventListener("pointercancel", release);
+  tray.onclick = event => {
+    const button = event.target.closest("[data-slot]");
+    if (button && event.detail === 0) select(+button.dataset.slot);
+  };
+  $("again").onclick = reset;
+  $("restart").onclick = () => {
+    if (!state.score || confirm("Начать заново? Текущая партия будет сброшена.")) reset();
+  };
+  const saved = RZ.Store.get(storageKey, null);
+  if (saved && saved.grid?.length === 64 && saved.pieces?.length === 3 &&
+      saved.pieces.every(p => !p || shapes[p.shape] && colors[p.color])) {
+    state = saved;
+    render();
+  } else reset();
 })();

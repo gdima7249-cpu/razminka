@@ -1,7 +1,7 @@
 (() => {
   "use strict";
   const games = [
-    ["Падающие фигуры", "/mobile/blocks.html"],
+    ["Блоки", "/mobile/blocks.html"],
     ["5 букв", "/5-bukv/"],
     ["Угадай город", "/gorod/"],
     ["Судоку", "/sudoku/"],
@@ -29,7 +29,9 @@
       catalog.append(card);
     });
   } else if (header) {
-    if (current || location.pathname === "/mobile/puzzle.html") document.body.classList.add("app-playing");
+    if (current || location.pathname === "/mobile/puzzle.html" || location.pathname === "/mobile/falling.html") {
+      document.body.classList.add("app-playing");
+    }
     const back = document.createElement("a");
     back.className = "app-back";
     back.href = "/";
@@ -43,7 +45,7 @@
     if (!current && !document.querySelector(".app-screen")) title.textContent = "Разминка ума";
   }
 
-  const balance = () => RZ.Store.get("hint_balance", 0);
+  const balance = () => Math.max(0, Math.floor(Number(RZ.Store.get("hint_balance", 0)) || 0));
   const balanceLabel = document.getElementById("hintBalance");
   if (balanceLabel) balanceLabel.textContent = "Подсказки · " + balance();
 
@@ -81,7 +83,7 @@
     button.refreshHint();
     anchor.insertAdjacentElement("afterend", button);
     button.onclick = () => {
-      if (pending || button.disabled || !eligible()) return;
+      if (pending || button.hidden || button.disabled || !eligible()) return;
       const count = balance();
       if (count > 0) {
         RZ.Store.set("hint_balance", count - 1);
@@ -91,8 +93,17 @@
       }
       pending = { id: ++sequence, button };
       button.refreshHint();
-      RZAndroid.showHintAd(pending.id);
+      try { RZAndroid.showHintAd(pending.id); }
+      catch { window.rzHintResult(pending.id, "unavailable"); }
     };
     return button;
   };
+  window.addEventListener("pageshow", event => {
+    if (!event.persisted) return;
+    pending = null;
+    if (balanceLabel) balanceLabel.textContent = "Подсказки · " + balance();
+    document.querySelectorAll(".app-reward").forEach(button => {
+      if (!button.disabled || button.textContent.startsWith("Загрузка")) button.refreshHint();
+    });
+  });
 })();

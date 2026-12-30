@@ -33,6 +33,11 @@
     return S.all.find(function (word) { return !S.found.includes(word); });
   }
   function render() {
+    if (!S) return;
+    if (window.RZ_APP) {
+      S.draft = cur;
+      save();
+    }
     if (bonus) bonus.hidden = S.finished || !missingWord();
     var bw = $("izBase"); bw.innerHTML = "";
     S.base.split("").forEach(function (ch, i) {
@@ -116,6 +121,7 @@
       DICT = list; RANK = rank;
       S = RZ.Store.get("iz_state", null);
       if (!S || S.finished || !S.all) newRound();
+      if (window.RZ_APP && Array.isArray(S.draft)) cur = S.draft;
       flash(" "); render();
     });
     $("izBase").addEventListener("click", function (e) {

@@ -19,7 +19,7 @@ final class HintAd implements RewardedAdEventListener {
     static boolean isGame(String path) {
         return java.util.Arrays.asList("/5-bukv/", "/gorod/", "/sudoku/", "/saper/",
                 "/slovo/", "/filvord/", "/slova-iz-slova/", "/viktorina-goroda-rossii/",
-                "/mobile/puzzle.html", "/mobile/blocks.html").contains(path);
+                "/mobile/puzzle.html", "/mobile/blocks.html", "/mobile/falling.html").contains(path);
     }
     private final Activity activity;
     private final WebView web;

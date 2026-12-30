@@ -28,17 +28,41 @@
     var safe = mines.findIndex(function (mine, i) { return !mine && !open[i] && !flag[i]; });
     if (safe >= 0) reveal(safe);
   });
-  function newGame(lv) {
+  function saveGame() {
+    if (!window.RZ_APP) return;
+    if (over) RZ.Store.del("saper_game_" + level);
+    else RZ.Store.set("saper_game_" + level, {mines, open, flag, started, time});
+  }
+  function startTimer() {
+    clearInterval(timerId);
+    timerId = setInterval(function () {
+      if (document.hidden || over) return;
+      time++;
+      $("mtimer").textContent = "⏱ " + RZ.fmtTime(time);
+      if (time % 5 === 0) saveGame();
+    }, 1000);
+  }
+  function newGame(lv, resume) {
     if (bonus) bonus.hidden = true;
     level = lv || level || "easy"; L = LEVELS[level];
     var n = L.r * L.c;
     mines = new Array(n).fill(false); open = new Array(n).fill(false); flag = new Array(n).fill(false);
     count = new Array(n).fill(0); started = false; over = false; opened = 0; time = 0;
     clearInterval(timerId);
+    var saved = resume && window.RZ_APP && RZ.Store.get("saper_game_" + level, null);
+    if (saved && [saved.mines, saved.open, saved.flag].every(function (a) { return Array.isArray(a) && a.length === n; })) {
+      mines = saved.mines; open = saved.open; flag = saved.flag;
+      started = !!saved.started; time = saved.time || 0;
+      opened = open.filter(Boolean).length;
+      if (started) {
+        for (var i = 0; i < n; i++) count[i] = neighbors(i).filter(function (j) { return mines[j]; }).length;
+        startTimer();
+      }
+    }
     document.querySelectorAll(".tabs button").forEach(function (b) { b.classList.toggle("active", b.dataset.level === level); });
     RZ.Store.set("saper_level", level);
     $("faceBtn").textContent = "🙂";
-    build(); updateInfo();
+    build(); paintAll(); updateInfo(); saveGame();
   }
   function placeMines(safe) {
     var forbid = {}; forbid[safe] = 1; neighbors(safe).forEach(function (j) { forbid[j] = 1; });
@@ -86,7 +110,7 @@
     if (over || flag[i]) return;
     if (!started) {
       started = true; placeMines(i);
-      timerId = setInterval(function () { if (!document.hidden) { time++; $("mtimer").textContent = "⏱ " + RZ.fmtTime(time); } }, 1000);
+      startTimer();
     }
     if (open[i]) { chord(i); return; }
     if (mines[i]) { lose(i); return; }
@@ -98,6 +122,7 @@
       if (count[k] === 0) neighbors(k).forEach(function (j) { if (!open[j] && !mines[j]) stack.push(j); });
     }
     checkWin();
+    saveGame();
     if (bonus) updateInfo();
   }
   function chord(i) {
@@ -108,10 +133,11 @@
   }
   function toggleFlag(i) {
     if (over || open[i]) return;
-    flag[i] = !flag[i]; paint(i); updateInfo();
+    flag[i] = !flag[i]; paint(i); updateInfo(); saveGame();
   }
   function lose(i) {
     over = true; clearInterval(timerId);
+    saveGame();
     if (bonus) bonus.hidden = true;
     open[i] = true; paintAll();
     $("faceBtn").textContent = "😵";
@@ -176,7 +202,10 @@
     this.textContent = "🚩 Флажок: " + (flagMode ? "вкл" : "выкл");
   };
   document.querySelectorAll(".tabs button").forEach(function (b) {
-    b.addEventListener("click", function () { newGame(b.dataset.level); });
+    b.addEventListener("click", function () {
+      if (window.RZ_APP && b.dataset.level === level) return;
+      newGame(b.dataset.level, true);
+    });
   });
   $("shareBtn").onclick = function () {
     RZ.copyText("Прошёл сапёра (уровень «" + L.name + "») за " + RZ.fmtTime(time) + ". Сможешь быстрее? " + location.origin + "/saper/");
@@ -188,5 +217,6 @@
   });
 
   var saved = RZ.Store.get("saper_level", "easy");
-  newGame(LEVELS[saved] ? saved : "easy");
+  window.addEventListener("pagehide", saveGame);
+  newGame(LEVELS[saved] ? saved : "easy", true);
 })();

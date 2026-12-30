@@ -28,6 +28,7 @@
   function showCollection() {
     $("collection").hidden = false;
     $("session").hidden = true;
+    drag = null;
     sizes.forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.size === n)));
     gallery.replaceChildren(...names.map((name, i) => {
       const button = document.createElement("button");
@@ -50,6 +51,8 @@
   }
 
   function open(i) {
+    if (!history.state?.puzzle) history.pushState({puzzle: true, index: i}, "", "#puzzle");
+    else history.replaceState({puzzle: true, index: i}, "", "#puzzle");
     index = i;
     selected = -1;
     state = RZ.Store.get(key(), null);
@@ -146,8 +149,13 @@
     RZ.Store.set("puzzle_size", n);
     showCollection();
   });
-  $("collectionBtn").onclick = showCollection;
+  $("collectionBtn").onclick = () => history.back();
   $("restart").onclick = restart;
   $("preview").onclick = () => open((index + 1) % names.length);
-  showCollection();
+  window.addEventListener("popstate", event => {
+    if (event.state?.puzzle) open(event.state.index);
+    else showCollection();
+  });
+  if (history.state?.puzzle) open(history.state.index);
+  else showCollection();
 })();

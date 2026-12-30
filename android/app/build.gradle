@@ -22,7 +22,8 @@ android {
         minSdk 26
         targetSdk 36
         versionCode Integer.parseInt(System.getenv("VERSION_CODE") ?: "4")
-        versionName "1.1"
+        versionName "1.2"
+        buildConfigField "String", "HINT_AD_ID", '"R-M-20649136-2"'
         buildConfigField "String", "YANDEX_BANNER_ID", "\"$bannerId\""
     }
 
@@ -48,6 +49,7 @@ android {
 
     buildTypes {
         debug {
+            buildConfigField "String", "HINT_AD_ID", '"demo-rewarded-yandex"'
             applicationIdSuffix '.debug'
             buildConfigField "String", "YANDEX_BANNER_ID", '"demo-banner-yandex"'
         }

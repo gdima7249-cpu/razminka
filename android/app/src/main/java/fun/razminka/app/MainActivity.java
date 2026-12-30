@@ -42,6 +42,7 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private HomeBanner homeBanner;
+    private HintAd hintAd;
 
     // Скрипт, который приложение добавляет в начало каждой страницы сайта:
     //  - плашку веб-сайта не показываем (веб-реклама и счётчики заблокированы);
@@ -72,6 +73,7 @@ public class MainActivity extends Activity {
         root.addView(bannerSlot, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         homeBanner = new HomeBanner(this, bannerSlot, web);
+        hintAd = new HintAd(this, web);
         setContentView(root);
 
         // Android 15+ рисует приложение «под» статус-баром и клавиатурой —
@@ -141,6 +143,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         homeBanner.destroy();
+        hintAd.cancel();
         web.destroy();
         super.onDestroy();
     }
@@ -159,6 +162,17 @@ public class MainActivity extends Activity {
 
     final class Bridge {
         @JavascriptInterface
+        public void showHintAd(int request) {
+            runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing() || web.getUrl() == null) return;
+                Uri page = Uri.parse(web.getUrl());
+                if (isOwnHost(page) && "/5-bukv/".equals(page.getPath())) {
+                    hintAd.load(request);
+                }
+            });
+        }
+
+        @JavascriptInterface
         public void share(String text) {
             runOnUiThread(() -> {
                 Intent send = new Intent(Intent.ACTION_SEND);
@@ -176,6 +190,7 @@ public class MainActivity extends Activity {
 
         @Override
         public void onPageStarted(WebView view, String url, Bitmap favicon) {
+            hintAd.cancel();
             homeBanner.setOnHomePage(false);
         }
 
